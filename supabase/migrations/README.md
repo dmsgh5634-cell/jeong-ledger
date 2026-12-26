@@ -10,15 +10,15 @@
 
 > 새로 설치하는 경우에는 `schema.sql` 전체에 이 내용이 이미 들어 있어 따로 실행하지 않아도 됩니다.
 
-## 20261226 — 문자 자동 수신 토큰 (`sms-ingest`)
+## 20261226 — 문자 자동 수신 토큰 (`dynamic-api` / 소스 `sms-ingest`)
 
 실행 후 해야 할 일:
 
-1. Edge Function `sms-ingest` 배포 — **Verify JWT OFF**
-   - CLI: `supabase functions deploy sms-ingest --no-verify-jwt` (프로젝트 폴더에서)
-   - 대시보드: **Edge Functions → Deploy a new function → Via Editor**, 이름 `sms-ingest`,
+1. Edge Function `dynamic-api` 배포 — **Verify JWT OFF** (소스 파일은 `supabase/functions/sms-ingest/index.ts` 그대로, 대시보드 함수 이름만 `dynamic-api`)
+   - 대시보드: **Edge Functions → Deploy a new function → Via Editor**, 이름 `dynamic-api`,
      [`../functions/sms-ingest/index.ts`](../functions/sms-ingest/index.ts) 전체를 붙여넣고
      **Verify JWT** 를 끈 뒤 **Deploy**.
+   - CLI(폴더 이름 그대로 배포됨): `supabase functions deploy sms-ingest --no-verify-jwt`
 2. 앱 → **더보기 → 문자 인식 규칙** 맨 위 **`내 자동문자 토큰`** 에서 `토큰 보기` → `토큰 복사`.
    같은 카드의 `주소 복사`(endpoint URL) · `공개키 복사`(`apikey`)와 함께 아이폰 단축어에 붙여넣습니다.
 

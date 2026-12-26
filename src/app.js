@@ -2149,6 +2149,19 @@
     return BOOK_DISPLAY_NAME[s] || s;
   }
   function isAllBooks(bookId) { return bookId === ALL_BOOK_ID; }
+  // 함께 쓰는 '공용' 가계부인지 — DB에 역할 컬럼은 없고, 시드에서 공용 가계부가 기본 가계부(is_default)다.
+  //   · 사용자가 이름을 바꿔 저장해도 맨 위 칩에서는 '공용' 으로만 간단히 표시한다.
+  function isSharedBook(b) {
+    if (!b || b.isVirtual) return false;
+    if (b.role === 'shared' || b.isShared) return true;
+    if (b.id === BOOK_SHARED) return true;
+    return !!b.isDefault || normKey(displayBookName(b)) === normKey('공용');
+  }
+  // 맨 위 가계부 전환 칩 전용 짧은 이름 — 둘 이상이 쓰는 가구의 공용 가계부는 '공용' (긴 맞춤 이름은 설정·DB에 그대로 둔다)
+  function bookChipLabel(b) {
+    if (b && !isSoloHousehold() && isSharedBook(b)) return '공용';
+    return displayBookName(b);
+  }
   function allBookVirtual() {
     return { id: ALL_BOOK_ID, name: ALL_BOOK_NAME, color: ALL_BOOK_COLOR, sortOrder: 0, isDefault: false, isVirtual: true, description: '모든 가계부 합산 보기' };
   }
@@ -3270,10 +3283,10 @@
         books.map(function (b) {
           var active = b.id === ui.bookId;
           return '<button type="button" class="book-chip' + (b.isVirtual ? ' book-chip-all' : '') + (active ? ' active' : '') + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '" data-action="set-book" data-book="' + esc(b.id) + '" style="--book-color:' + esc(b.color || '#0f766e') + '">' +
-            '<span class="dot" style="background:' + esc(b.color || '#0f766e') + '"></span><span class="ellipsis">' + esc(displayBookName(b)) + '</span></button>';
+            '<span class="dot" style="background:' + esc(b.color || '#0f766e') + '"></span><span class="ellipsis">' + esc(bookChipLabel(b)) + '</span></button>';
         }).join('') +
         '<select id="bookSelect" class="book-select-sr" data-header="book" aria-label="가계부 선택" tabindex="-1">' +
-          books.map(function (b) { return '<option value="' + esc(b.id) + '"' + (b.id === ui.bookId ? ' selected' : '') + '>' + esc(displayBookName(b)) + '</option>'; }).join('') +
+          books.map(function (b) { return '<option value="' + esc(b.id) + '"' + (b.id === ui.bookId ? ' selected' : '') + '>' + esc(bookChipLabel(b)) + '</option>'; }).join('') +
         '</select>' +
       '</div>' +
       '<div class="header-tools">' +
@@ -6294,15 +6307,16 @@
     return h;
   }
 
-  // 아이폰 자동 문자 인식 단축어 (iCloud 공유 링크) — 문자 인식 규칙 맨 위 카드
-  var SMS_SHORTCUT_URL = 'https://www.icloud.com/shortcuts/125024d82ce14179908e4ac765bd5dca';
+  // 아이폰 자동 문자 인식 단축어 (iCloud 공유 링크) — 자동 문자 인식 설정 → 🍎 아이폰 탭
+  var SMS_SHORTCUT_URL = 'https://www.icloud.com/shortcuts/f8559ebf68f845778c6d73e462036ea1';
   // 내 자동문자 토큰 (x-ingest-secret) — 가구마다 하나뿐인 개인 토큰.
   //   · 조회: RPC get_my_ingest_token() / 재발급: RPC rotate_ingest_token()
-  //   · 토큰 값은 Edge Function sms-ingest 가 households.ingest_token 과 대조해 그 가구에만 기록한다.
+  //   · 토큰 값은 Edge Function dynamic-api 가 households.ingest_token 과 대조해 그 가구에만 기록한다.
+  //     (소스 파일은 supabase/functions/sms-ingest/index.ts — Supabase 에는 dynamic-api 이름으로 배포됨)
   //   · 메모리에만 보관한다(localStorage 저장 안 함). 로그아웃하면 비운다.
   var INGEST_TOKEN_MEM = { token: '', fetched: false, loading: false, reveal: false, needsSetup: false, error: '', forHid: '' };
   function resetIngestTokenMem() { INGEST_TOKEN_MEM.token = ''; INGEST_TOKEN_MEM.fetched = false; INGEST_TOKEN_MEM.loading = false; INGEST_TOKEN_MEM.reveal = false; INGEST_TOKEN_MEM.needsSetup = false; INGEST_TOKEN_MEM.error = ''; INGEST_TOKEN_MEM.forHid = ''; }
-  function ingestEndpointUrl() { return supaCfg().url + '/functions/v1/sms-ingest'; }
+  function ingestEndpointUrl() { return supaCfg().url + '/functions/v1/dynamic-api'; }
   function ingestPublicKey() { return supaCfg().key; }
   function ingestTokenMask() { return '••••••••••••••••••••••••'; }
   function ingestKeyPreview(k) { k = String(k || ''); return k.length > 32 ? k.slice(0, 14) + '…' + k.slice(-8) : k; }
@@ -6595,7 +6609,7 @@
   // 16-B. 🔔 알림 — 달력 상단 종 버튼 · 안 읽은 숫자 배지 · 알림 내역 · 실시간
   // ---------------------------------------------------------------------------
   //  * 새 SQL/Edge Function 없이 기존 ledger_transactions 를 그대로 알림 피드로 사용한다.
-  //    (수동 입력 · 문자 자동 수신(sms-ingest) · 고정 금액 자동 반영 모두 transactions 에 들어온다)
+  //    (수동 입력 · 문자 자동 수신(dynamic-api) · 고정 금액 자동 반영 모두 transactions 에 들어온다)
   //  * 다른 구성원이 등록한 내역 중 엑셀 대량 가져오기(source='excel_import')를 뺀
   //    최근 50건이 피드가 된다. 본인이 등록한 내역은 알림 숫자에 넣지 않는다.
   //  * 등록자 판별: created_by(로그인 계정 UUID → 가구 구성원 household_members) → registrant → ownerOfTxn(카드·계좌·가계부 이름).

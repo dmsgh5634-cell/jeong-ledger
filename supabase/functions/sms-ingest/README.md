@@ -1,5 +1,7 @@
 # sms-ingest — 정가계부 문자 자동수신 Edge Function
 
+> 실제 Supabase 에 배포된 함수 이름은 **`dynamic-api`** 다(소스 파일·폴더 이름만 `sms-ingest` 그대로). 아래 배포·URL 예시는 운영 중인 `dynamic-api` 기준이다.
+
 아이폰 단축어가 카드 승인 문자를 보내면, **가구별 개인 토큰(`x-ingest-secret`)**으로 가구를 찾아
 그 가구의 규칙·카드·설정대로 `ledger_transactions` 에 기록하고 친절한 `message` 를 돌려줍니다.
 
@@ -10,12 +12,13 @@
 
 ```bash
 # 프로젝트 폴더에서 (iqkeukpwtwdftqwfoaha 에 연결된 상태)
+# 폴더 이름이 함수 이름이 되므로 sms-ingest 로 배포된다 — 운영 중인 dynamic-api 갱신은 아래 대시보드 Via Editor 경로를 쓴다
 supabase functions deploy sms-ingest --no-verify-jwt
 ```
 
 또는 Supabase Dashboard → **Edge Functions → Deploy a new function → Via Editor**
 
-1. 이름 `sms-ingest`
+1. 이름 `dynamic-api` (운영 중인 `dynamic-api` 함수를 열어 수정)
 2. `index.ts` 전체를 붙여넣기
 3. **Verify JWT** 끄기 (단축어는 Supabase 로그인 없이 호출)
 4. **Deploy**
@@ -26,7 +29,7 @@ supabase functions deploy sms-ingest --no-verify-jwt
 ## 요청
 
 ```
-POST https://iqkeukpwtwdftqwfoaha.supabase.co/functions/v1/sms-ingest
+POST https://iqkeukpwtwdftqwfoaha.supabase.co/functions/v1/dynamic-api
 Headers : apikey          : 정가계부 공개키 (앱 [공개키 복사])
           x-ingest-secret : 내 자동문자 토큰 (앱 [토큰 복사])
           Content-Type    : application/json
@@ -62,10 +65,10 @@ Body    : { "sms": "<문자 원문>", "owner_hint": "<선택: 구성원 닉네�
 ## 확인
 
 ```bash
-curl -s https://iqkeukpwtwdftqwfoaha.supabase.co/functions/v1/sms-ingest
+curl -s https://iqkeukpwtwdftqwfoaha.supabase.co/functions/v1/dynamic-api
 # → {"ok":true,"service":"sms-ingest","app":"정가계부","time":"..."}
 
-curl -s -X POST https://iqkeukpwtwdftqwfoaha.supabase.co/functions/v1/sms-ingest \
+curl -s -X POST https://iqkeukpwtwdftqwfoaha.supabase.co/functions/v1/dynamic-api \
   -H "apikey: <공개키>" -H "x-ingest-secret: <내 토큰>" -H "Content-Type: application/json" \
   -d '{"sms":"[신한카드] 승인 홍*동 15,000원 일시불 12/26 14:32 (주)스타벅스"}'
 ```
