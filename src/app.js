@@ -54,7 +54,7 @@
   var ASSET_TYPE_LABEL = { bank_account: '은행 계좌', cash: '현금', savings: '저축', investment: '투자', card_settlement: '카드 정산', other: '기타' };
   var CARD_TYPE_LABEL = { credit: '신용카드', debit: '체크카드', prepaid: '선불카드', instant: '즉시결제' };
   var ISSUERS = ['신한', '삼성', '현대', 'KB국민', '롯데', 'NH농협', '하나', '우리', '네이버페이', '기타'];
-  // DB kind 값 'transfer' 는 그대로 유지하고 화면 표시만 '저축'으로 바꾼다(bright-function·sms-ingest·기존 데이터 호환).
+  // DB kind 값 'transfer' 는 그대로 유지하고 화면 표시만 '저축'으로 바꾼다(기존 문자 파서·기존 데이터 호환).
   var KIND_LABEL = { expense: '지출', income: '수입', transfer: '저축' };
   var SAVINGS_PARENT = '저축';
   var SAVINGS_QUICK_ORDER = ['상조', '청약', '적금'];
@@ -423,7 +423,7 @@
     return String(rule.categoryName || rule.category_name || '').trim() || '분류';
   }
   // ---- 문자 자동화 통합 규칙: 제목 치환(ledger_sms_rules) + 가계부 이동(extra.smsRoutes) + 분류(extra.smsCategoryRules) 를 키워드로 묶는다 ----
-  //   다중 키워드(쉼표 구분)는 키워드별 개별 행으로 펼쳐 저장해 기존 bright-function 파서(재배포 없이)가 각각 매칭하게 하고,
+  //   다중 키워드(쉼표 구분)는 키워드별 개별 행으로 펼쳐 저장해 기존 문자 파서(재배포 없이)가 각각 매칭하게 하고,
   //   UI 에서는 extra.smsRuleGroups 연결표로 그 행들을 한 카드("의원, 병원")로 묶는다.
   function smsNormKeyword(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ''); }
   function smsReplaceRules() {
@@ -471,7 +471,7 @@
     }
     return '';
   }
-  // 가계부 이동·분류 규칙이 실제 bright-function 파이프라인에서 매칭될 키워드.
+  // 가계부 이동·분류 규칙이 실제 문자 자동화 파이프라인에서 매칭될 키워드.
   //  - 치환 대상이 merchant: 파싱 후 가맹점만 바뀌고 치환된 원문(transformed_text)에는 원래 키워드가 남아 있어 그대로 매칭된다.
   //  - 치환 대상이 raw: 파싱 전 원문이 치환되므로, 치환 결과에 원래 키워드가 남으면 원래 키워드를, 아니면 치환 결과를 키워드로 쓴다.
   function smsEffectiveMatchKeyword(keyword, replacement, targetField) {
@@ -1157,7 +1157,6 @@
 
     // --- 문자 규칙 ---
     var smsRules = [
-      { id: 'sms_1', name: '정수기 렌탈 문자 제외', ruleType: 'exclude', matchMode: 'contains', pattern: '정수기', replacement: '', targetField: 'raw', priority: 10, active: true, note: '정수기 렌탈 결제 문자는 자동 반영하지 않음' },
       { id: 'sms_2', name: '스타벅스 표기 통일', ruleType: 'replace', matchMode: 'contains', pattern: '스타벅스', replacement: '카페 스타벅스', targetField: 'raw', priority: 20, active: true, note: '가맹점 앞에 카테고리 힌트를 붙임' },
       { id: 'sms_3', name: 'GS25 표기 통일', ruleType: 'replace', matchMode: 'regex', pattern: 'GS\\d{2}', replacement: '편의점 GS25', targetField: 'raw', priority: 30, active: true, note: '정규식 치환 예시' },
       { id: 'sms_4', name: '쿠팡 가맹점 표기', ruleType: 'replace', matchMode: 'contains', pattern: '쿠팡', replacement: '온라인쇼핑 쿠팡', targetField: 'merchant', priority: 40, active: true, note: '파싱 후 가맹점에만 적용' },
@@ -1264,7 +1263,7 @@
   // ===========================================================================
   // 2-B. Supabase REST 연동 — ledger_* 12종 CRUD · 토큰 자동 갱신 · 동기화
   // ===========================================================================
-  var SYNC_STATE = { inFlight: false, dirty: false, pending: false, refreshing: false, timer: null, lastSyncAt: 0, loginNotice: '', listenersBound: false };
+  var SYNC_STATE = { inFlight: false, dirty: false, pending: false, refreshing: false, timer: null, lastSyncAt: 0, loginNotice: '', webGateError: '', listenersBound: false };
   // ---- Supabase Realtime (postgres_changes) — 실시간 구독 + 30초 백업 폴링 ----
   var SYNC_POLL_MS = 30000;              // 백업 폴링 주기(Realtime 미구독·끊김·놓친 이벤트 보완)
   var REALTIME_DEBOUNCE_MS = 350;        // 연속 변경 이벤트를 묶어 재조회 1회로 합침
@@ -1467,6 +1466,8 @@
     clearSession();
     session = null;
     HOUSEHOLD = null;
+    SYNC_STATE.webGateError = '';
+    clearWebUnlock();
     notifResetSession();
     lastSynced = null;
     SYNC_STATE.pending = false;
@@ -3042,6 +3043,8 @@
 
   function enterApp() {
     session = loadSession() || session;
+    if (webGateLocked()) { showWebGate(); return; }
+    SYNC_STATE.webGateError = '';
     ui.screen = 'app';
     hideOnboarding();
     byId('loginRoot').hidden = true;
@@ -3086,6 +3089,8 @@
     clearSession();
     session = null;
     HOUSEHOLD = null;
+    SYNC_STATE.webGateError = '';
+    clearWebUnlock();
     notifResetSession();
     store = null;
     lastSynced = null;
@@ -3138,7 +3143,7 @@
     ['assets_cards', 'cards', '자산·카드 관리', { tab: 'master', master: 'assets' }],
     ['recurring', 'recurring', '고정 금액 관리', { tab: 'recurring' }],
     ['sms', 'sms', '문자 자동화/테스터', { tab: 'sms' }],
-    ['general', 'settings', '기준정보·데이터 상태', { tab: 'general' }]
+    ['general', 'settings', '기준정보', { tab: 'general' }]
   ];
   function sideSettingActive(opt) {
     if (!opt || ui.view !== 'settings') return false;
@@ -5705,8 +5710,9 @@
   // 16. 뷰: 설정 (기준정보 · 분류/태그/자산/카드 관리 · 고정 금액 · 문자 규칙 · Excel)
   // ===========================================================================
   var SETTINGS_MENU = [
+    ['web', '🌐', '웹 버전', 'PC·다른 기기에서 여는 주소 · 웹 접속 코드'],
     ['household', '👥', '가구 · 초대 코드', '가구 이름 · 구성원 · 6자리 초대 코드 복사'],
-    ['general', '⚙️', '기준정보', '가계부 이름·월 시작일·통화·연결 및 데이터 상태'],
+    ['general', '⚙️', '기준정보', '가계부 이름·월 시작일·통화 등 기본 설정'],
     ['master', '🗂️', '분류·태그·자산·카드', '분류·태그·자산·카드 관리'],
     ['recurring', '📆', '고정 금액', '매월 반복되는 월세·보험·저축·구독'],
     ['sms', '💬', '문자 인식 규칙', '카드·은행 문자 자동 분류 · 가계부 자동 이동 규칙과 테스터'],
@@ -5736,7 +5742,8 @@
       '<button type="button" class="btn sm settings-back" data-action="settings-tab" data-tab="">‹ 더보기</button>' +
       (item ? '<span class="settings-subtitle">' + item[1] + ' ' + esc(item[2]) + '</span>' : '') +
     '</div>';
-    if (tab === 'household') h += settingsHouseholdHtml();
+    if (tab === 'web') h += settingsWebHtml();
+    else if (tab === 'household') h += settingsHouseholdHtml();
     else if (tab === 'general') h += settingsGeneralHtml();
     else if (tab === 'master') h += settingsMasterHtml();
     else if (tab === 'recurring') h += settingsRecurringHtml();
@@ -5831,6 +5838,133 @@
     } catch (e) { toast('복사하지 못했습니다. 코드를 길게 눌러 복사해 주세요: ' + text, 'err'); }
   }
 
+  // ===========================================================================
+  // 16-A. 🌐 웹 버전 · 웹 접속 코드
+  // ---------------------------------------------------------------------------
+  //  * PC·다른 기기 브라우저에서 https://dmsgh5634-cell.github.io/jeong-ledger/ 를 열어 쓰는 '웹 버전'.
+  //  * 웹 접속 코드(6자리)는 ledger_settings.extra.webAccessCode · webAccessGate 에 저장한다.
+  //  * 실제 인증·데이터 보호는 기존 카카오/이메일 로그인 + RLS 그대로이며,
+  //    이 코드는 로그인 뒤 PC·다른 기기에서 화면을 한 번 더 잠그는 간단한 잠금이다.
+  // ===========================================================================
+  var WEB_APP_URL = 'https://dmsgh5634-cell.github.io/jeong-ledger/';
+  var LS_WEB_UNLOCK = 'jeong-ledger-web-unlocked-v1'; // sessionStorage: 이 탭에서 웹 접속 코드를 확인함
+  function webCodeClean(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, '').slice(0, 6); }
+  function generateWebCode() {
+    try {
+      var arr = new Uint32Array(1);
+      (window.crypto || window.msCrypto).getRandomValues(arr);
+      return String((arr[0] % 900000) + 100000);
+    } catch (e) { return String(Math.floor(Math.random() * 900000) + 100000); }
+  }
+  function webGateConfig() {
+    var ex = settingsExtra();
+    var code = webCodeClean(ex.webAccessCode);
+    return { code: /^\d{6}$/.test(code) ? code : '', gateOn: ex.webAccessGate !== false };
+  }
+  function ensureWebAccessCode() {
+    var ex = settingsExtra();
+    var code = webCodeClean(ex.webAccessCode);
+    if (/^\d{6}$/.test(code)) return code;
+    code = generateWebCode();
+    ex.webAccessCode = code;
+    if (ex.webAccessGate == null) ex.webAccessGate = true;
+    saveSettingsExtra();
+    return code;
+  }
+  function openWebSettingsTab() {
+    var had = /^\d{6}$/.test(webCodeClean(settingsExtra().webAccessCode));
+    ensureWebAccessCode();
+    if (!had) persist(); // 새로 만든 코드를 DB 설정(extra)에도 저장
+  }
+  function webUnlockedCode() { try { return sessionStorage.getItem(LS_WEB_UNLOCK) || ''; } catch (e) { return ''; } }
+  function clearWebUnlock() { try { sessionStorage.removeItem(LS_WEB_UNLOCK); } catch (e) { /* ignore */ } }
+  // PC(데스크톱) 화면이거나 주소에 ?web=1(또는 #web) 이 붙어 있으면 '웹 버전' 입구로 본다.
+  function isWebEntry() {
+    try {
+      if (/(?:^|[?&])web=1(?:&|$)/.test(window.location.search || '')) return true;
+      if (/(?:^|[#&])web(?:=1)?(?:&|$)/.test(window.location.hash || '')) return true;
+      if (window.matchMedia && window.matchMedia('(min-width: 1024px)').matches) return true;
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+  function webGateLocked() {
+    var c = webGateConfig();
+    if (!c.gateOn || !c.code) return false;
+    if (!isWebEntry()) return false;
+    return webUnlockedCode() !== c.code;
+  }
+  function webGateHtml() {
+    return '<div class="login-wrap"><div class="login-card web-gate-card">' +
+      '<div class="web-gate-icon" aria-hidden="true">🔐</div>' +
+      '<h1>웹 접속 코드</h1>' +
+      '<p class="login-tagline">PC·다른 기기에서 여는 가계부를 한 번 더 잠갔어요.</p>' +
+      (SYNC_STATE.webGateError ? '<div class="alert err mt12">' + esc(SYNC_STATE.webGateError) + '</div>' : '') +
+      '<form data-form="web-gate" class="login-form">' +
+        '<div class="field"><label for="webGateCode">6자리 접속 코드</label>' +
+        '<input class="input web-gate-input" id="webGateCode" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="000000" required></div>' +
+        '<button type="submit" class="btn primary block login-submit">열기</button>' +
+      '</form>' +
+      '<p class="note mt12">이 코드는 휴대폰 정가계부의 <b>더보기 → 웹 버전</b>에서 확인하거나 바꿀 수 있어요.</p>' +
+      '<div class="login-adv-sep mt16"></div>' +
+      '<button type="button" class="btn ghost block" data-action="web-gate-cancel">다른 계정으로 로그인</button>' +
+    '</div></div>';
+  }
+  function showWebGate() {
+    ui.screen = 'webgate';
+    hideOnboarding();
+    byId('appRoot').hidden = true;
+    var root = byId('loginRoot');
+    root.hidden = false;
+    root.innerHTML = webGateHtml();
+    document.title = '정가계부 · 웹 접속 코드';
+    window.scrollTo(0, 0);
+  }
+  function settingsWebHtml() {
+    var ex = settingsExtra();
+    var code = webCodeClean(ex.webAccessCode);
+    if (!/^\d{6}$/.test(code)) code = ensureWebAccessCode();
+    var gateOn = ex.webAccessGate !== false;
+    var openUrl = WEB_APP_URL + '?web=1';
+    var h = '<div class="card mt8 web-version-card">' +
+      '<h3 class="mb8">🌐 웹 버전</h3>' +
+      '<p class="note mb8">PC나 다른 기기 브라우저에서 정가계부를 그대로 쓸 수 있어요. 같은 가계부로 실시간 동기화돼요.</p>' +
+      '<div class="web-url-box"><code class="web-url" id="webAppUrl">' + esc(WEB_APP_URL) + '</code></div>' +
+      '<div class="row wrap mt8">' +
+        '<button type="button" class="btn sm primary" data-action="web-url-copy">링크 복사</button>' +
+        '<a class="btn sm" href="' + esc(openUrl) + '" target="_blank" rel="noopener">새 창으로 열기 ↗</a>' +
+      '</div>' +
+      '<p class="note mt8">PC나 다른 기기 브라우저에서 위 링크를 열고, 접속 코드를 입력하면 바로 열 수 있어요.</p>' +
+    '</div>';
+
+    h += '<div class="card web-code-card">' +
+      '<div class="between mb8"><h3>🔐 웹 접속 코드</h3>' +
+        '<span class="badge ' + (gateOn ? 'ok' : '') + '">' + (gateOn ? '잠금 켜짐' : '잠금 꺼짐') + '</span></div>' +
+      '<div class="web-code-row">' +
+        '<span class="web-code" id="webAccessCodeText">' + esc(code) + '</span>' +
+        '<button type="button" class="btn sm primary" data-action="web-code-copy">코드 복사</button>' +
+        '<button type="button" class="btn sm" data-action="web-code-refresh">새 코드 만들기</button>' +
+      '</div>' +
+      '<div class="web-gate-toggle-row mt12">' +
+        '<div class="web-gate-toggle-txt"><b>웹 접속 코드 잠금</b>' +
+          '<div class="note">' + (gateOn ? 'PC·다른 기기에서 가계부를 열 때 이 코드를 먼저 입력해요.' : '꺼 두면 PC·다른 기기에서도 코드 없이 열려요.') + '</div></div>' +
+        '<button type="button" class="btn sm rec-toggle-btn' + (gateOn ? ' primary' : '') + '" data-action="web-gate-toggle" aria-pressed="' + (gateOn ? 'true' : 'false') + '">' + (gateOn ? '켜짐' : '꺼짐') + '</button>' +
+      '</div>' +
+      '<p class="note mt12">웹 접속 코드는 PC·다른 기기에서 화면을 한 번 더 잠그는 간단한 잠금이에요. 실제 데이터는 지금처럼 카카오·이메일 로그인이 지켜요 — 로그인한 가구 구성원만 볼 수 있어요. 이 설정은 가구 구성원 모두에게 함께 적용돼요. ‘새 창으로 열기’는 웹 모드(?web=1)로 열어요.</p>' +
+    '</div>';
+    return h;
+  }
+  function copyWithToast(text, okMsg) {
+    if (!text) { toast('복사할 내용이 없어요', 'err'); return; }
+    function done() { toast(okMsg, 'ok'); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(String(text)).then(done, function () { fallbackCopy(String(text), done); });
+        return;
+      }
+    } catch (e) { /* fall through */ }
+    fallbackCopy(String(text), done);
+  }
+
   function settingsDataHtml() {
     var h = '<div class="card mt8"><h3>💾 데이터 백업 · 복원</h3>' +
       '<p class="note mt4 mb8">전체 데이터를 JSON 파일로 내려받거나, 백업 파일로 되돌립니다. Excel 백업·복원은 “📊 Excel 백업” 탭에서도 할 수 있습니다.</p>' +
@@ -5846,6 +5980,13 @@
         '<div class="mt8"><button type="button" class="btn danger sm" data-action="reset-all">전체 초기화…</button></div>' +
       '</div>' +
     '</div>';
+    if (!isSupabaseSession()) {
+      // 기준정보 화면의 기술 정보 카드를 없애면서 데모 초기화 버튼은 이곳으로 옮겼다.
+      h += '<div class="card"><h3>🧪 데모 데이터 초기화</h3>' +
+        '<p class="note mt4 mb8">데모 모드에서만 쓰는 버튼이에요. 이 브라우저에 저장된 데모 데이터를 처음 상태로 되돌립니다.</p>' +
+        '<button type="button" class="btn sm" data-action="reset-demo">데모 데이터 초기화</button>' +
+      '</div>';
+    }
     return h;
   }
 
@@ -5867,27 +6008,9 @@
       '</form>' +
     '</div>';
 
-    var supa = isSupabaseSession();
-    var cfgNow = supaCfg();
-    h += '<div class="card more-status"><h3 class="mb8">연결 · 데이터 상태</h3>' +
-      '<div class="kv"><span class="k">모드</span><span class="v">' + (supa ? '🔐 Supabase 실시간 동기화 (실제 DB)' : '🧪 데모 모드 · localStorage 샌드박스') + '</span></div>' +
-      (supa ? '<div class="kv"><span class="k">로그인 계정</span><span class="v">' + esc((session.displayName ? session.displayName + (session.email ? ' · ' + session.email : '') : (session.email || '로그인됨'))) + '</span></div>' : '') +
-      (supa ? '<div class="kv"><span class="k">프로젝트</span><span class="v" style="word-break:break-all">' + esc(cfgNow.url.replace(/^https:\/\//, '')) + '</span></div>' : '') +
-      (supa ? '<div class="kv"><span class="k">마지막 동기화</span><span class="v">' + esc(syncStatusLabel()) + '</span></div>' : '') +
-      (supa && (store.members || []).length ? '<div class="kv"><span class="k">구성원</span><span class="v">' + esc((store.members || []).map(function (m) { return m.displayName; }).join(' · ')) + '</span></div>' : '') +
-      '<div class="kv"><span class="k">가계부</span><span class="v">' + store.books.length + '개</span></div>' +
-      '<div class="kv"><span class="k">거래 내역</span><span class="v">' + store.transactions.length + '건</span></div>' +
-      '<div class="kv"><span class="k">분류</span><span class="v">' + store.categories.length + '개</span></div>' +
-      '<div class="kv"><span class="k">자산 · 카드</span><span class="v">' + store.assets.length + ' · ' + store.cards.length + '</span></div>' +
-      '<div class="kv"><span class="k">저장 위치</span><span class="v">' + (supa ? 'Supabase PostgreSQL (ledger_* · RLS)' : '이 브라우저 localStorage (데모 샌드박스)') + '</span></div>' +
-      '<div class="row wrap mt12">' +
-        (supa ? '<button type="button" class="btn sm" data-action="sync-now">지금 동기화</button>' : '<button type="button" class="btn danger sm" data-action="reset-demo">데모 데이터 초기화</button>') +
-        '<button type="button" class="btn sm" data-action="logout">로그아웃</button>' +
-      '</div>' +
-      '<p class="note mt8">' + (supa
-        ? '이 화면의 데이터는 Supabase(PostgreSQL + RLS)의 ledger_* 테이블과 1:1로 동기화되며, 내가 속한 가구의 데이터만 보입니다. 같은 가구 구성원이 바꾼 내용은 Realtime 으로 즉시 반영되고, 탭 복귀·포커스 시 즉시 재조회 + 30초 백업 폴링으로 보완합니다. 저장소에는 공개 anon 키만 쓰며 service_role 키는 쓰지 않습니다.'
-        : '데모 모드 데이터는 이 브라우저의 localStorage 샌드박스에만 저장되며 실제 Supabase DB와는 완전히 분리되어 있습니다.') +
-      '</p>' +
+    // 기술 정보(데이터 상태) 카드는 제거하고, 로그아웃 버튼만 남긴다.
+    h += '<div class="card more-actions">' +
+      '<button type="button" class="btn block" data-action="logout">로그아웃</button>' +
     '</div>';
     return h;
   }
@@ -6138,12 +6261,12 @@
           '</div>' +
         '</div></div>';
     });
-    h += '</div><p class="note mt8">기존 저장 형식 그대로 <b>ledger_sms_rules</b>(제목 치환)와 <b>ledger_settings.extra</b>(가계부 이동 · 분류 자동 지정)에 나뉘어 저장됩니다 — 쉼표로 넣은 여러 키워드는 <b>키워드별 규칙 행으로 펼쳐 저장</b>되어 별도 SQL·Edge Function 재배포 없이 bright-function 과 아래 문자 테스터에 바로 적용됩니다.</p></div>';
+    h += '</div></div>';
 
     // 2) 제외 규칙 — 걸리면 문자를 기록하지 않음 (항상 먼저 적용)
     var excludes = store.smsRules.filter(function (r) { return r.ruleType !== 'replace'; })
       .slice().sort(function (a, b) { return (a.priority || 100) - (b.priority || 100); });
-    h += '<div class="card sms-exclude-card"><div class="between mb8"><div><h3>🚫 제외 규칙</h3><p class="note">문자에 패턴(예: 정수기)이 포함되면 가계부에 기록하지 않고 건너뜁니다. 다른 규칙보다 항상 먼저 적용됩니다.</p></div>' +
+    h += '<div class="card sms-exclude-card"><div class="between mb8"><div><h3>🚫 제외 규칙</h3><p class="note">문자에 패턴(예: 광고, 취소, 적립)이 포함되면 가계부에 기록하지 않고 건너뜁니다. 다른 규칙보다 항상 먼저 적용됩니다.</p></div>' +
       '<button type="button" class="btn sm primary" data-action="sms-add">＋ 제외 규칙</button></div><div class="master-list">';
     if (!excludes.length) h += '<div class="empty">등록된 제외 규칙이 없어요.</div>';
     excludes.forEach(function (r) {
@@ -6160,18 +6283,24 @@
 
     // 문자 인식 테스터
     h += '<div class="card"><h3 class="mb8">🧪 문자 인식 테스터</h3>' +
-      '<p class="note mb8">sms-ingest Edge Function 과 같은 규칙·정규식(parser.ts 를 JS 로 이식)으로 미리 결과를 확인합니다. 실제 DB에는 저장하지 않습니다.</p>' +
+      '<p class="note mb8">결제 문자를 붙여 넣고 어떻게 인식되는지 미리 확인해 보세요. 여기서는 실제로 저장되지 않아요.</p>' +
       '<div class="field"><label for="smsTestInput">문자 원문</label>' +
       '<textarea class="textarea" id="smsTestInput" rows="3" placeholder="[신한카드] 승인 홍*동 15,000원 일시불 12/19 14:32 (주)스타벅스">[신한카드] 승인 홍*동 15,000원 일시불 12/19 14:32 (주)스타벅스</textarea></div>' +
       '<div class="field mt8"><label for="smsTestOwner">소유자 힌트 (선택)</label>' +
       '<input class="input" id="smsTestOwner" type="text" maxlength="20" placeholder="예: 나 / 상대 — 비우면 문자 원문에서 자동 감지"></div>' +
-      '<div class="row mt8 wrap"><button type="button" class="btn sm primary" data-action="sms-test">인식 테스트</button>' +
-      '<button type="button" class="btn sm" data-action="sms-fill" data-sample="exclude">정수기 예시 넣기</button>' +
-      '<button type="button" class="btn sm" data-action="sms-fill" data-sample="naver">네이버페이 예시</button>' +
-      '<button type="button" class="btn sm" data-action="sms-fill" data-sample="lotte">롯데 즉시결제 예시</button>' +
-      '<button type="button" class="btn sm" data-action="sms-fill" data-sample="hyundai">현대 네이버 예시</button>' +
-      '<button type="button" class="btn sm" data-action="sms-fill" data-sample="hyundai-check">현대 체크 예시</button>' +
-      '<button type="button" class="btn sm" data-action="sms-fill" data-sample="hana6913">하나6913 예시</button></div>' +
+      '<div class="row mt8 wrap"><button type="button" class="btn sm primary" data-action="sms-test">인식 테스트</button></div>' +
+      '<div class="sms-sample-box mt12"><div class="note mb8">카드사별 예시 문자를 눌러 바로 넣어 볼 수 있어요.</div>' +
+      '<div class="row wrap sms-sample-row">' +
+        '<button type="button" class="btn sm" data-action="sms-fill" data-sample="shinhan">신한카드</button>' +
+        '<button type="button" class="btn sm" data-action="sms-fill" data-sample="hyundai">현대카드</button>' +
+        '<button type="button" class="btn sm" data-action="sms-fill" data-sample="samsung">삼성카드</button>' +
+        '<button type="button" class="btn sm" data-action="sms-fill" data-sample="kb">KB국민카드</button>' +
+        '<button type="button" class="btn sm" data-action="sms-fill" data-sample="lotte">롯데카드</button>' +
+        '<button type="button" class="btn sm" data-action="sms-fill" data-sample="hana">하나카드</button>' +
+        '<button type="button" class="btn sm" data-action="sms-fill" data-sample="woori">우리카드</button>' +
+        '<button type="button" class="btn sm" data-action="sms-fill" data-sample="nh">NH농협카드</button>' +
+        '<button type="button" class="btn sm" data-action="sms-fill" data-sample="naver">네이버페이</button>' +
+      '</div></div>' +
       '<div id="smsTestResult" class="mt12"></div>' +
     '</div>';
     return h;
@@ -8176,9 +8305,9 @@
       modalHead(r ? '제외 규칙 수정' : '제외 규칙 추가') +
       '<form data-form="sms-rule" data-id="' + (r ? esc(r.id) : '') + '">' +
         '<div class="form-grid two">' +
-          '<div class="field span2"><label>이름</label><input class="input" name="name" maxlength="80" value="' + esc(r ? r.name : '') + '" placeholder="예: 정수기 렌탈 문자 제외"></div>' +
+          '<div class="field span2"><label>이름</label><input class="input" name="name" maxlength="80" value="' + esc(r ? r.name : '') + '" placeholder="예: 광고 문자 제외"></div>' +
           '<div class="field"><label>매치 방식</label><select class="select" name="matchMode">' + optionsHtml([['contains', '포함 (contains)'], ['regex', '정규식 (regex)'], ['prefix', '시작 (prefix)']], r ? r.matchMode : 'contains') + '</select></div>' +
-          '<div class="field"><label>패턴 (찾을 문구)</label><input class="input" name="pattern" maxlength="200" required value="' + esc(r ? r.pattern : '') + '" placeholder="예: 정수기"></div>' +
+          '<div class="field"><label>패턴 (찾을 문구)</label><input class="input" name="pattern" maxlength="200" required value="' + esc(r ? r.pattern : '') + '" placeholder="예: 광고"></div>' +
           '<div class="field"><label>우선순위 (낮을수록 먼저)</label><input type="number" class="input" name="priority" min="1" max="999" value="' + esc(r ? r.priority : 100) + '"></div>' +
           '<div class="field span2"><label>메모</label><input class="input" name="note" maxlength="120" value="' + esc(r ? r.note : '') + '"></div>' +
         '</div>' +
@@ -8269,7 +8398,7 @@
       ['신한', cardIssuerRe('신한'), '신한'],
       ['삼성', cardIssuerRe('삼성'), '삼성'],
       ['현대', cardIssuerRe('현대'), '현대'],
-      ['KB국민', new RegExp('(?:KB\\s*국민\\s*카드|국민\\s*카드|KB\\s*카드|' + omittedCardSrc(KB_ALIAS_SRC) + '|\\[\\s*(?:' + KB_ALIAS_SRC + ')\\s*\\])', 'i'), KB_ALIAS_SRC],
+      ['KB국민', new RegExp('(?:KB\\s*국민\\s*카드|국민\\s*카드|KB\\s*카드|' + omittedCardSrc(KB_ALIAS_SRC) + '|(?:KB\\s*국민|KB)\\s*(?:체크카드|체크|신용카드|법인카드)\\s*[\\(\\[]?\\s*\\d{4}\\s*[\\)\\]]?|\\[\\s*(?:' + KB_ALIAS_SRC + ')\\s*\\])', 'i'), KB_ALIAS_SRC],
       ['롯데', cardIssuerRe('롯데'), '롯데'],
       ['NH농협', cardIssuerRe(NH_ALIAS_SRC), NH_ALIAS_SRC],
       ['하나', cardIssuerRe('하나'), '하나'],
@@ -8279,7 +8408,7 @@
       ['신한은행', /신한\s*은행/], ['국민은행', /KB\s*국민\s*은행|국민\s*은행/i], ['하나은행', /하나\s*은행/], ['우리은행', /우리\s*은행/],
       ['농협은행', /NH\s*농협\s*은행|농협\s*은행/i], ['카카오뱅크', /카카오\s*뱅크/], ['토스뱅크', /토스\s*뱅크/]
     ];
-    var KEYWORD_WORDS = /(?:승인\s*취소|승인취소|결제\s*취소|결제취소|승인|결제|취소|일시불|할부\s*\d{1,2}\s*개월|체크|신용|포인트|적립|사용|완료|안내|감사합니다|고객센터|문의|Web\s*발신|Web\s*발송|자동\s*이체|이체|잔액|누적|한도|가용|잔여)/gi;
+    var KEYWORD_WORDS = /(?:승인\s*취소|승인취소|결제\s*취소|결제취소|승인|결제|취소|일시불|할부\s*\d{1,2}\s*개월|체크|신용|포인트|적립|사용|완료|안내|감사합니다|고객센터|문의|Web\s*발신|Web\s*발송|자동\s*이체|이체|출금|잔액|누적|한도|가용|잔여)/gi;
     var STRUCTURAL_RE = /(?:일시불|할부\s*\d{1,2}\s*개월|부분\s*무이자\s*\d{1,2}\s*개월|(?:\d{1,3}(?:,\d{3})+|\d+)\s*원|\d{1,2}\s*[\/.]\s*\d{1,2}\s+\d{1,2}:\d{2}|\d{1,2}:\d{2})/g;
 
     function normText(input) {
@@ -9799,6 +9928,25 @@
       case 'email-mode': ui.emailMode = el.dataset.mode === 'signup' ? 'signup' : 'login'; ui.emailOpen = true; renderLogin(); break;
       case 'onboard-tab': ui.onboardTab = el.dataset.tab === 'join' ? 'join' : 'create'; showOnboarding(); break;
       case 'copy-invite': copyInviteCode(); break;
+      case 'web-url-copy': copyWithToast(WEB_APP_URL, '웹 버전 링크를 복사했습니다'); break;
+      case 'web-code-copy': copyWithToast(ensureWebAccessCode(), '웹 접속 코드를 복사했습니다'); break;
+      case 'web-code-refresh': {
+        var exWebR = settingsExtra();
+        exWebR.webAccessCode = generateWebCode();
+        exWebR.webAccessGate = true;
+        saveSettingsExtra(); persist(); renderApp();
+        toast('새 웹 접속 코드를 만들었습니다. 이전 코드는 이제 쓰이지 않아요', 'ok');
+        break;
+      }
+      case 'web-gate-toggle': {
+        var exWebT = settingsExtra();
+        exWebT.webAccessGate = !(exWebT.webAccessGate !== false);
+        if (exWebT.webAccessGate) ensureWebAccessCode();
+        saveSettingsExtra(); persist(); renderApp();
+        toast(exWebT.webAccessGate ? '웹 접속 코드 잠금을 켰습니다' : '웹 접속 코드 잠금을 껐습니다', 'ok');
+        break;
+      }
+      case 'web-gate-cancel': clearWebUnlock(); logoutToLogin(); break;
       case 'enter-demo': enterDemo(); break;
       case 'continue-session': {
         if (!isSupabaseSession()) { handleAuthExpired('저장된 세션이 없습니다. 다시 로그인해 주세요.'); break; }
@@ -10303,7 +10451,7 @@
         break;
       }
 
-      case 'settings-tab': ui.settingsTab = el.dataset.tab || ''; renderApp(); window.scrollTo(0, 0); break;
+      case 'settings-tab': ui.settingsTab = el.dataset.tab || ''; if (ui.settingsTab === 'web') openWebSettingsTab(); renderApp(); window.scrollTo(0, 0); break;
       case 'master-tab': ui.masterTab = el.dataset.tab; renderApp(); break;
 
       // ---- 태그 리포트 커스텀 그룹 / 리포트 ----
@@ -10743,12 +10891,15 @@
         var input = byId('smsTestInput');
         if (input) {
           var samples = {
-            exclude: '[신한카드] 승인 홍*동 39,900원 일시불 12/19 14:32 (주)코웨이 정수기렌탈',
-            naver: '[네이버페이] 12/19 14:32 15,000원 결제 승인 스타벅스',
-            lotte: '롯데카드(7777)승인 홍길동 24,900원 일시불 12/18 19:20 GS25 역삼점',
-            hyundai: 'OOO 님, 현대 네이버 승인 \n100,000원 일시불, 12/16 16:09 \n가맹점명 \n누적500,000원',
-            'hyundai-check': 'OOO 님, 현대 체크 승인 \n10,000원 일시불, 11/30 17:26 \n가맹점명',
-            'hana6913': '[Web발신]\n하나6913승인 홍*동 92,700원 11/20 12:18 (주)예시가맹점 총1,234,000원 잔여650,000원'
+            shinhan: '[Web발신]\n신한카드(1234)승인 홍*동\n15,000원(일시불)12/26 14:32\n스타벅스 코리아',
+            hyundai: '[Web발신]\n현대카드 M 승인 홍*동\n24,800원 일시불\n12/26 12:15 (주)우아한형제들',
+            samsung: '[Web발신]\n삼성4050승인 홍*동\n32,000원 일시불\n12/26 18:20 쿠팡',
+            kb: '[Web발신]\nKB국민체크(5678)\n홍*동님\n12/26 09:10\n8,500원\nGS25역삼점 출금',
+            lotte: '[Web발신]\n롯데(9012)승인\n홍*동 45,000원 일시불\n12/26 19:05 이마트',
+            hana: '[Web발신]\n하나(6913)승인 홍*동\n18,900원 일시불\n12/26 13:10 올리브영',
+            woori: '[Web발신]\n우리(3456)승인 홍*동\n11,200원 일시불\n12/26 11:40 투썸플레이스',
+            nh: '[Web발신]\nNH농협카드(7890)승인\n홍*동 52,000원 일시불\n12/26 17:30 홈플러스',
+            naver: '[Web발신]\n[네이버페이] 12/26 15:20\n15,000원 결제 승인\n스타벅스'
           };
           input.value = samples[el.dataset.sample] || '';
           smsTestRender();
@@ -10821,6 +10972,23 @@
     var kind = form.getAttribute('data-form');
     if (!kind) return;
     if (kind === 'email-auth') { emailAuth(form); return; }
+    if (kind === 'web-gate') {
+      var fw = new FormData(form);
+      var entered = webCodeClean(fw.get('code'));
+      var gateW = webGateConfig();
+      if (entered.length !== 6) {
+        SYNC_STATE.webGateError = '6자리 접속 코드를 입력해 주세요.';
+        showWebGate();
+      } else if (entered === gateW.code) {
+        try { sessionStorage.setItem(LS_WEB_UNLOCK, gateW.code); } catch (e) { /* ignore */ }
+        SYNC_STATE.webGateError = '';
+        enterApp();
+      } else {
+        SYNC_STATE.webGateError = '코드가 맞지 않아요. 휴대폰 정가계부의 더보기 → 웹 버전에서 코드를 확인해 주세요.';
+        showWebGate();
+      }
+      return;
+    }
     if (kind === 'onboarding-create') { onboardingCreate(form); return; }
     if (kind === 'onboarding-join') { onboardingJoin(form); return; }
     if (kind === 'household-rename') {

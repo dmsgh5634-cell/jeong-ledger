@@ -129,7 +129,7 @@ create table if not exists public.ledger_settings (
 
 comment on column public.ledger_settings.month_start_day is '월 시작일(1~28). 1이면 달력 월 기준, 25이면 매월 25일~다음달 24일이 한 달.';
 comment on column public.ledger_settings.week_start_dow is '주 시작 요일. 0=일요일, 1=월요일 ... 6=토요일.';
-comment on column public.ledger_settings.extra is '앱 확장 설정 JSON: tagMeta · tagReports · subCurrency · smsRoutes · welfareCards 등.';
+comment on column public.ledger_settings.extra is '앱 확장 설정 JSON: tagMeta · tagReports · subCurrency · smsRoutes · welfareCards · webAccessCode · webAccessGate 등.';
 
 -- -----------------------------------------------------------------------------
 -- 4. ledger_books — 가계부 (공용 / 고정 / 나 / 상대 ...)
@@ -790,10 +790,7 @@ begin
   insert into public.ledger_settings (household_id, household_name, month_start_day, week_start_dow, currency)
   values (v_hid, v_name, 1, 0, 'KRW');
 
-  -- 기본 문자 규칙 예시 (제외 키워드 '정수기')
-  insert into public.ledger_sms_rules (household_id, name, rule_type, match_mode, pattern, replacement, target_field, priority, is_active, note)
-  values (v_hid, '정수기 렌탈 문자 제외', 'exclude', 'contains', '정수기', '', 'raw', 10, true, '정수기 렌탈 결제 문자는 가계부에 자동 반영하지 않음');
-
+  -- 문자 규칙은 기본으로 만들지 않는다(가구마다 필요한 규칙만 앱의 더보기 → 문자 인식 규칙에서 추가).
   return public.get_my_household();
 end;
 $$;
