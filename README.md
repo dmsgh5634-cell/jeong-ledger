@@ -97,7 +97,8 @@ Supabase Dashboard → **SQL Editor** 에서 [`schema.sql`](schema.sql) 전체�
 3. **앱** — 가계부 전환(통합 · 공용 · 고정 · 나 · 상대), 달력 · 일일 내역 · 검색 · 자산 · 카드(실적/즉시결제 정산판/복지카드 게이지) · 예산 · 통계 · 보고서 · TODO·메모 · 고정 금액 · 문자 인식 규칙/테스터 · Excel 백업/복원.
 4. **더보기 → 웹 버전** — PC·다른 기기에서 여는 주소(`https://dmsgh5634-cell.github.io/jeong-ledger/`) 1탭 복사, 6자리 웹 접속 코드(새 코드 만들기 · 코드 복사 · 잠금 켜기/끄기). 잠금이 켜져 있으면 PC(1024px 이상) 화면이나 `?web=1` 로 열었을 때 로그인 뒤 6자리 코드를 한 번 더 확인한다(코드는 `ledger_settings.extra.webAccessCode` · `webAccessGate`). 실제 인증과 데이터 보호는 기존 카카오/이메일 로그인 + RLS 그대로다.
 5. **더보기 → 가구 · 초대 코드** — 가계부 이름 변경, 내 닉네임 변경, 구성원 목록, 6자리 초대 코드 + 1탭 복사, 로그아웃.
-6. **동기화** — 같은 가구 구성원의 변경은 Supabase Realtime(`postgres_changes`, RLS 적용)으로 즉시 반영되고, 탭 복귀·포커스 시 즉시 재조회 + 30초 백업 폴링으로 보완한다.
+6. **더보기 → 🔔 기록 알림** — `기록될 때 알림 받기` 스위치(기본 켜짐, `localStorage` + `ledger_settings.extra.txnNotify`). 앱을 열어 둔 동안 새 거래가 기록되면(Realtime·문자 자동 기록·다른 구성원 기록) 앱 안 배너 `💰 15,000원 스타벅스 기록됐어요`를 띄우고, 브라우저 알림이 허용돼 있으면 Web Notification(서비스 워커 `showNotification` 우선)도 보낸다. 엑셀 일괄 가져오기는 알리지 않는다. 앱을 완전히 닫은 아이폰의 백그라운드 푸시는 `홈 화면에 추가` + v1.1(VAPID·Edge Function) 서버 푸시 설정이 필요하다(그전에는 아이폰 단축어 끝에 `알림 표시`를 붙여도 된다).
+7. **동기화** — 같은 가구 구성원의 변경은 Supabase Realtime(`postgres_changes`, RLS 적용)으로 즉시 반영되고, 탭 복귀·포커스 시 즉시 재조회 + 30초 백업 폴링으로 보완한다.
 
 ### 데모 모드
 
@@ -120,6 +121,7 @@ python3 -m http.server 8000
 - `src/index.template.html` — 스타일·HTML 셸
 - `src/xlsx.full.min.js` — SheetJS(Apache-2.0, Excel 입출력용 인라인)
 - `schema.sql` — Supabase 스키마 전체(테이블·RLS·RPC·Realtime)
+- `sw.js` — 서비스 워커(웹 알림 표시 · 알림 클릭 시 앱 열기 · v1.1 백그라운드 Web Push 대비 `push` 핸들러). `index.html` 에서 `navigator.serviceWorker.register('sw.js')` 로 등록하며, 캐시는 하지 않는다.
 - `manifest.webmanifest`, `icons/` — PWA 매니페스트와 앱 아이콘(`正`)
 
 ### 보안 메모

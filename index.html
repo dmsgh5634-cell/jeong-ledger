@@ -1385,6 +1385,17 @@ a.btn{text-decoration:none}
 .web-gate-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:24px;font-weight:800;letter-spacing:.34em;text-align:center;padding:12px 10px 12px 20px}
 .sms-sample-box{border:1px dashed var(--line-strong);border-radius:12px;padding:10px 12px;background:var(--surface-2)}
 .sms-sample-row{gap:6px}
+
+/* ============================== 기록 알림 배너 · 알림 설정 ============================== */
+.txn-banner-root{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:230;display:flex;justify-content:center;padding:0 12px;pointer-events:none}
+.txn-banner{pointer-events:auto;display:flex;align-items:center;gap:10px;width:100%;max-width:420px;text-align:left;background:#0f1c2e;color:#fff;border-radius:16px;padding:12px 10px 12px 16px;box-shadow:0 18px 44px -18px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.2);animation:txnBannerIn .22s ease-out}
+.txn-banner-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.txn-banner-msg{font-size:14px;font-weight:800;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}
+.txn-banner-sub{font-size:11px;color:rgba(255,255,255,.65);font-weight:600}
+.txn-banner-x{flex:none;font-size:11px;color:rgba(255,255,255,.45);padding:4px 4px 4px 2px}
+@keyframes txnBannerIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.notify-switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.notify-switch-txt{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -1405,6 +1416,7 @@ a.btn{text-decoration:none}
 <div id="ptrIndicator" class="ptr-indicator" hidden aria-hidden="true"><span><span class="ptr-spin">↓</span><span class="ptr-text">당겨서 새로고침</span></span></div>
 <div id="modalRoot"></div>
 <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+<div id="txnBannerRoot" class="txn-banner-root" aria-live="polite"></div>
 
 <!-- SheetJS (xlsx.full.min.js, Apache-2.0) — 단일 HTML 파일 오프라인 동작을 위해 인라인 포함 -->
 <script>
@@ -2908,6 +2920,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     SYNC_STATE.webGateError = '';
     clearWebUnlock();
     notifResetSession();
+    txnNotifyResetSession();
     lastSynced = null;
     SYNC_STATE.pending = false;
     SYNC_STATE.dirty = false;
@@ -4531,6 +4544,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     SYNC_STATE.webGateError = '';
     clearWebUnlock();
     notifResetSession();
+    txnNotifyResetSession();
     store = null;
     lastSynced = null;
     stopSyncTimers();
@@ -7151,6 +7165,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var SETTINGS_MENU = [
     ['web', '🌐', '웹 버전', 'PC·다른 기기에서 여는 주소 · 웹 접속 코드'],
     ['household', '👥', '가구 · 초대 코드', '가구 이름 · 구성원 · 6자리 초대 코드 복사'],
+    ['notify', '🔔', '기록 알림', '새 내역이 기록될 때 앱 배너 · 브라우저 알림으로 알려 드려요'],
     ['general', '⚙️', '기준정보', '가계부 이름·월 시작일·통화 등 기본 설정'],
     ['master', '🗂️', '분류·태그·자산·카드', '분류·태그·자산·카드 관리'],
     ['recurring', '📆', '고정 금액', '매월 반복되는 월세·보험·저축·구독'],
@@ -7183,6 +7198,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     '</div>';
     if (tab === 'web') h += settingsWebHtml();
     else if (tab === 'household') h += settingsHouseholdHtml();
+    else if (tab === 'notify') h += settingsNotifyHtml();
     else if (tab === 'general') h += settingsGeneralHtml();
     else if (tab === 'master') h += settingsMasterHtml();
     else if (tab === 'recurring') h += settingsRecurringHtml();
@@ -8107,21 +8123,182 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function notifAfterStoreChange() {
     if (!store || ui.screen !== 'app') return false;
     var st = notifEnsureInit();
-    if (!st || !NOTIF_MEM.knownReady || NOTIF_MEM.key !== notifUserKey()) return false;
+    var key = notifUserKey();
     var fresh = [];
-    notifCandidates().forEach(function (t) {
-      if (!NOTIF_MEM.known[t.id]) {
-        NOTIF_MEM.known[t.id] = true;
-        fresh.push(t);
-      }
+    if (st && NOTIF_MEM.knownReady && NOTIF_MEM.key === key) {
+      notifCandidates().forEach(function (t) {
+        if (!NOTIF_MEM.known[t.id]) {
+          NOTIF_MEM.known[t.id] = true;
+          fresh.push(t);
+        }
+      });
+    }
+    // 기록 알림 — 문자 자동 기록 · 다른 구성원이 기록한 내역 등 새로 들어온 거래를 앱 배너·브라우저 알림으로 알린다.
+    var added = txnNotifyCollectNew();
+    if (added.length) txnNotifyAnnounce(added);
+    return fresh.length > 0 || added.length > 0;
+  }
+
+  // ===========================================================================
+  // 16-C. 💰 기록 알림 — 새 내역이 기록되면 앱 배너 + 브라우저 알림
+  // ---------------------------------------------------------------------------
+  //  * Supabase Realtime(또는 30초 백업 폴링·포커스 동기화)으로 새 거래가 들어오면
+  //    앱 안 토스트 배너("💰 15,000원 스타벅스 기록됐어요")를 띄우고,
+  //    브라우저 알림이 허용돼 있으면 Web Notification(서비스 워커 showNotification 우선)도 보낸다.
+  //  * 설정: 더보기 → 🔔 기록 알림. 켜기/끄기는 localStorage(기기) + ledger_settings.extra.txnNotify 에 저장.
+  //  * 엑셀 일괄 가져오기(importBatchId·source='excel_import')는 알리지 않는다.
+  //  * 앱을 완전히 닫은 아이폰의 백그라운드 푸시는 v1.1(VAPID + Supabase Edge Function)에서 붙일 수 있도록
+  //    sw.js 에 push·notificationclick 핸들러만 미리 준비해 둔다.
+  // ===========================================================================
+  var LS_TXN_NOTIFY = 'jeong-ledger-txn-notify-v1';
+  var TXN_NOTIFY = { known: {}, ready: false };
+  var TXN_BANNER = { hideTimer: null };
+
+  function txnNotifyEnabled() {
+    try {
+      var v = localStorage.getItem(LS_TXN_NOTIFY);
+      if (v === '1') return true;
+      if (v === '0') return false;
+    } catch (e) { /* ignore */ }
+    var ex = (store && store.settings && store.settings.extra) || null;
+    return !(ex && ex.txnNotify === false); // 기본값: 켜짐
+  }
+  function setTxnNotify(on) {
+    on = !!on;
+    try { localStorage.setItem(LS_TXN_NOTIFY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+    if (store && store.settings) {
+      settingsExtra().txnNotify = on;
+      saveSettingsExtra();
+      persist();
+    }
+  }
+  function txnNotifyResetSession() {
+    TXN_NOTIFY = { known: {}, ready: false };
+    hideTxnBanner();
+  }
+  // 기준선(조용히 '이미 본 내역'으로 표시) — 첫 진입·로컬에서 직접 추가/수정한 직후 renderApp 에서 호출
+  function txnNotifyMarkKnownQuietly() {
+    if (!store || !store.transactions) return;
+    if (!TXN_NOTIFY.ready) { TXN_NOTIFY.known = {}; TXN_NOTIFY.ready = true; }
+    store.transactions.forEach(function (t) { if (t && t.id) TXN_NOTIFY.known[t.id] = true; });
+  }
+  function txnNotifyCollectNew() {
+    if (!store || !store.transactions) return [];
+    if (!TXN_NOTIFY.ready) { txnNotifyMarkKnownQuietly(); return []; }
+    var out = [];
+    store.transactions.forEach(function (t) {
+      if (!t || !t.id || TXN_NOTIFY.known[t.id]) return;
+      TXN_NOTIFY.known[t.id] = true; // 꺼져 있을 때도 '봤음'은 기록해 두어 나중에 켜도 몰리지 않게
+      if (notifIsExcluded(t)) return; // 엑셀 일괄 가져오기는 제외
+      out.push(t);
     });
-    if (!fresh.length) return false;
-    fresh.sort(notifSortNewest);
-    var t0 = fresh[0];
-    var actor = notifActorOf(t0);
-    var amtTxt = (t0.kind === 'income' ? '+' : (t0.kind === 'expense' ? '−' : '')) + fmtWon(t0.amount);
-    toast('🔔 ' + actor + ' 님 새 내역 · ' + notifKindLabel(t0) + ' ' + txnTitle(t0) + ' ' + amtTxt, 'ok');
-    return true;
+    return out;
+  }
+  function txnNotifyMessage(t) {
+    var amt = (t.kind === 'income' ? '+' : '') + fmtWon(t.amount);
+    var title = txnTitle(t) || notifKindLabel(t);
+    var me = notifCurrentUser();
+    var actor = notifActorOf(t);
+    var who = (actor && actor !== '공용' && me && !sameMemberName(actor, me)) ? ' · ' + actor : '';
+    return '💰 ' + amt + ' ' + title + ' 기록됐어요' + who;
+  }
+  function notifyPermission() {
+    try { return (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported'; } catch (e) { return 'unsupported'; }
+  }
+  // Web Notification — 서비스 워커가 있으면 showNotification(안드로이드 크롬·설치형 PWA 지원), 없으면 new Notification
+  function showWebNotification(title, body, tagId) {
+    if (notifyPermission() !== 'granted') return false;
+    var opts = {
+      body: body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+      tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
+    };
+    function legacy() {
+      try { var n = new Notification(title, opts); n.onclick = function () { try { window.focus(); n.close(); } catch (e2) { /* ignore */ } }; return true; } catch (e) { return false; }
+    }
+    try {
+      if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistration === 'function') {
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          if (reg && typeof reg.showNotification === 'function') { try { reg.showNotification(title, opts); } catch (e) { legacy(); } }
+          else legacy();
+        }).catch(function () { legacy(); });
+        return true;
+      }
+    } catch (e) { /* fall through */ }
+    return legacy();
+  }
+  function hideTxnBanner() {
+    if (TXN_BANNER.hideTimer) { clearTimeout(TXN_BANNER.hideTimer); TXN_BANNER.hideTimer = null; }
+    var root = byId('txnBannerRoot');
+    if (root) root.innerHTML = '';
+  }
+  function showTxnBanner(opts) {
+    opts = opts || {};
+    var root = byId('txnBannerRoot');
+    if (!root) return;
+    var msg = String(opts.message || '');
+    var id = String(opts.id || '');
+    root.innerHTML = '<button type="button" class="txn-banner" data-action="txn-banner-open" data-id="' + esc(id) + '">' +
+      '<span class="txn-banner-main"><span class="txn-banner-msg">' + esc(msg) + '</span>' +
+      '<span class="txn-banner-sub">' + (id ? '눌러서 이 내역 보기' : '눌러서 알림 보기') + '</span></span>' +
+      '<span class="txn-banner-x" aria-hidden="true">✕</span>' +
+    '</button>';
+    if (TXN_BANNER.hideTimer) clearTimeout(TXN_BANNER.hideTimer);
+    TXN_BANNER.hideTimer = setTimeout(function () { TXN_BANNER.hideTimer = null; var r = byId('txnBannerRoot'); if (r) r.innerHTML = ''; }, 5600);
+  }
+  function txnNotifyAnnounce(list) {
+    if (!list || !list.length) return;
+    if (!txnNotifyEnabled()) return;
+    var sorted = list.slice().sort(notifSortNewest);
+    if (sorted.length > 3) {
+      var total = 0;
+      sorted.forEach(function (t) { total += Number(t.amount) || 0; });
+      var aggMsg = '💰 새 내역 ' + sorted.length + '건이 기록됐어요 · 합계 ' + fmtWon(total);
+      showTxnBanner({ message: aggMsg, aggregate: true });
+      showWebNotification('정가계부 · 새 내역', aggMsg, 'batch-' + Date.now());
+      return;
+    }
+    sorted.slice(0, 3).forEach(function (t, i) {
+      var msg = txnNotifyMessage(t);
+      setTimeout(function () {
+        if (!txnNotifyEnabled()) return;
+        showTxnBanner({ message: msg, id: t.id });
+        showWebNotification('정가계부 · 새 내역', msg, t.id);
+      }, i * 400);
+    });
+  }
+  function requestNotifyPermission(cb) {
+    var done = false;
+    function once(perm) { if (done) return; done = true; cb(perm); }
+    try {
+      var p = Notification.requestPermission(function (perm) { once(perm); });
+      if (p && typeof p.then === 'function') p.then(function (perm) { once(perm); }, function () { once('error'); });
+    } catch (e) { once('error'); }
+  }
+  function settingsNotifyHtml() {
+    var on = txnNotifyEnabled();
+    var perm = notifyPermission();
+    var permLabel = perm === 'granted' ? '허용됨' : (perm === 'denied' ? '차단됨' : (perm === 'unsupported' ? '지원 안 함' : '아직 허용 안 함'));
+    var h = '<div class="card mt8 notify-card">' +
+      '<div class="between mb8"><h3>🔔 기록 알림</h3>' +
+        '<span class="badge ' + (on ? 'ok' : '') + '">' + (on ? '알림 켜짐' : '알림 꺼짐') + '</span></div>' +
+      '<div class="notify-switch-row">' +
+        '<div class="notify-switch-txt"><b>기록될 때 알림 받기</b>' +
+          '<div class="note">' + (on ? '켜 두면 새 내역이 들어올 때 앱 배너로 바로 알려 드려요.' : '꺼 두면 새 내역이 들어와도 알리지 않아요.') + '</div></div>' +
+        '<button type="button" class="btn sm rec-toggle-btn' + (on ? ' primary' : '') + '" data-action="txn-notify-toggle" aria-pressed="' + (on ? 'true' : 'false') + '">' + (on ? '켜짐' : '꺼짐') + '</button>' +
+      '</div>' +
+      '<p class="note mt12">앱을 열어 둔 동안에는 같은 가구에 새 내역이 기록되는 즉시 배너로 알려 드려요 — 아이폰을 완전히 닫았을 때도 받으려면 <b>홈 화면에 추가</b>가 필요하고, 백그라운드 푸시는 다음 업데이트(v1.1)에서 서버 설정과 함께 열려요(그전에는 아이폰 단축어 맨 끝에 <b>‘알림 표시’</b> 한 줄을 붙여도 좋아요).</p>' +
+    '</div>';
+
+    h += '<div class="card notify-browser-card">' +
+      '<h3 class="mb8">📣 브라우저 알림</h3>' +
+      '<div class="kv"><span class="k">권한 상태</span><span class="v">' + esc(permLabel) + '</span></div>' +
+      (perm === 'default' ? '<div class="mt12"><button type="button" class="btn sm primary" data-action="txn-notify-permission">브라우저 알림 허용하기</button></div>' : '') +
+      (perm === 'denied' ? '<p class="note mt8">브라우저에서 이 사이트의 알림이 차단되어 있어요. 주소창 옆 사이트 설정에서 알림을 허용으로 바꾸면 다시 받을 수 있어요.</p>' : '') +
+      (perm === 'granted' ? '<p class="note mt8">허용됨 — 새 내역이 기록될 때 PC 브라우저·홈 화면에 추가한 앱에서도 알림 배너가 떠요.</p>' : '') +
+      (perm === 'unsupported' ? '<p class="note mt8">이 브라우저는 브라우저 알림을 지원하지 않아요. 앱 안 배너는 그대로 보여요.</p>' : '') +
+      '<div class="row wrap mt12"><button type="button" class="btn sm" data-action="txn-notify-test">테스트 알림 보내기</button></div>' +
+    '</div>';
+    return h;
   }
 
   // ===========================================================================
@@ -8130,6 +8307,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function renderApp() {
     if (!store) store = isSupabaseSession() ? { version: 1, settings: { householdName: APP_NAME, monthStartDay: 1, weekStartDow: 0, currency: 'KRW' }, books: [], categories: [], assets: [], cards: [], transactions: [], budgets: [], recurring: [], smsRules: [], todos: [], memos: [], importBatches: [], members: [] } : loadStore();
     if (ui.screen !== 'app') return;
+    txnNotifyMarkKnownQuietly(); // 로컬에서 직접 추가·수정한 내역은 알림 없이 '이미 봄'으로 기록
     renderSidebar();
     renderTopbar();
     renderBottomNav();
@@ -11386,6 +11564,40 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         break;
       }
       case 'web-gate-cancel': clearWebUnlock(); logoutToLogin(); break;
+      case 'txn-notify-toggle': {
+        var onN = !txnNotifyEnabled();
+        setTxnNotify(onN);
+        renderApp();
+        toast(onN ? '기록 알림을 켰습니다' : '기록 알림을 껐습니다', 'ok');
+        break;
+      }
+      case 'txn-notify-permission': {
+        if (typeof Notification === 'undefined') { toast('이 브라우저는 브라우저 알림을 지원하지 않아요', 'err'); break; }
+        requestNotifyPermission(function (perm) {
+          renderApp();
+          if (perm === 'granted') toast('브라우저 알림을 허용했습니다', 'ok');
+          else if (perm === 'denied') toast('브라우저 알림이 차단되어 있어요. 사이트 설정에서 허용으로 바꿔 주세요', 'err');
+          else if (perm !== 'error') toast('브라우저 알림 권한 요청을 닫았어요', 'ok');
+          else toast('알림 권한을 요청하지 못했어요', 'err');
+        });
+        break;
+      }
+      case 'txn-notify-test': {
+        var testMsg = '💰 15,000원 스타벅스 기록됐어요';
+        showTxnBanner({ message: testMsg });
+        var sentWeb = showWebNotification('정가계부 · 새 내역', testMsg, 'test');
+        if (notifyPermission() === 'granted' && sentWeb) toast('앱 배너와 브라우저 알림을 보냈어요', 'ok');
+        else if (notifyPermission() !== 'granted') toast('앱 배너를 보냈어요. 브라우저 알림도 받으려면 “브라우저 알림 허용하기”를 눌러 주세요', 'ok');
+        else toast('앱 배너를 보냈어요', 'ok');
+        break;
+      }
+      case 'txn-banner-open': {
+        var bannerId = el.dataset.id || '';
+        hideTxnBanner();
+        if (bannerId && txnById(bannerId)) notifOpenItem(bannerId);
+        else openNotifSheet();
+        break;
+      }
       case 'enter-demo': enterDemo(); break;
       case 'continue-session': {
         if (!isSupabaseSession()) { handleAuthExpired('저장된 세션이 없습니다. 다시 로그인해 주세요.'); break; }
@@ -13653,6 +13865,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   else boot();
 })();
 
+</script>
+
+<!-- 서비스 워커 (sw.js) — 웹 알림 표시 · 알림 클릭 시 앱 열기 · v1.1 백그라운드 푸시 대비 -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* 서비스 워커를 못 띄워도 앱은 그대로 동작 */ });
+  });
+}
 </script>
 </body>
 </html>

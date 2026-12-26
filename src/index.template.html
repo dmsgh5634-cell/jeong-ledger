@@ -1385,6 +1385,17 @@ a.btn{text-decoration:none}
 .web-gate-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:24px;font-weight:800;letter-spacing:.34em;text-align:center;padding:12px 10px 12px 20px}
 .sms-sample-box{border:1px dashed var(--line-strong);border-radius:12px;padding:10px 12px;background:var(--surface-2)}
 .sms-sample-row{gap:6px}
+
+/* ============================== 기록 알림 배너 · 알림 설정 ============================== */
+.txn-banner-root{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:230;display:flex;justify-content:center;padding:0 12px;pointer-events:none}
+.txn-banner{pointer-events:auto;display:flex;align-items:center;gap:10px;width:100%;max-width:420px;text-align:left;background:#0f1c2e;color:#fff;border-radius:16px;padding:12px 10px 12px 16px;box-shadow:0 18px 44px -18px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.2);animation:txnBannerIn .22s ease-out}
+.txn-banner-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.txn-banner-msg{font-size:14px;font-weight:800;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}
+.txn-banner-sub{font-size:11px;color:rgba(255,255,255,.65);font-weight:600}
+.txn-banner-x{flex:none;font-size:11px;color:rgba(255,255,255,.45);padding:4px 4px 4px 2px}
+@keyframes txnBannerIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.notify-switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.notify-switch-txt{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -1405,6 +1416,7 @@ a.btn{text-decoration:none}
 <div id="ptrIndicator" class="ptr-indicator" hidden aria-hidden="true"><span><span class="ptr-spin">↓</span><span class="ptr-text">당겨서 새로고침</span></span></div>
 <div id="modalRoot"></div>
 <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+<div id="txnBannerRoot" class="txn-banner-root" aria-live="polite"></div>
 
 <!-- SheetJS (xlsx.full.min.js, Apache-2.0) — 단일 HTML 파일 오프라인 동작을 위해 인라인 포함 -->
 <script>
@@ -1414,6 +1426,15 @@ a.btn{text-decoration:none}
 <!-- 앱 스크립트 (src/app.js 를 build_index.py 가 인라인) -->
 <script>
 <!-- INLINE_APP_JS -->
+</script>
+
+<!-- 서비스 워커 (sw.js) — 웹 알림 표시 · 알림 클릭 시 앱 열기 · v1.1 백그라운드 푸시 대비 -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* 서비스 워커를 못 띄워도 앱은 그대로 동작 */ });
+  });
+}
 </script>
 </body>
 </html>
