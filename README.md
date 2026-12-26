@@ -16,6 +16,7 @@
 | **가구(household)** | 함께 쓰는 가계부 단위. `households` 행 하나가 가구 하나. |
 | **구성원(household_members)** | 가구에 속한 로그인 계정. 닉네임(`display_name`)과 역할(`owner`/`member`)을 가진다. 가구당 최대 **10명**. |
 | **초대 코드** | 헷갈리는 문자(I, O, 0, 1)를 뺀 6자리 대문자·숫자 코드. 가구당 하나이며 `더보기 → 가구 · 초대 코드`에서 복사할 수 있다. |
+| **개인 문자 토큰** | `households.ingest_token` — 가구마다 하나뿐인 문자 자동수신 토큰. 아이폰 단축어가 `x-ingest-secret` 헤더로 보내면 Edge Function `sms-ingest` 가 이 값으로 가구를 찾아 **그 가구에만** 기록한다. 앱 `더보기 → 문자 인식 규칙 → 내 자동문자 토큰`에서 보기·복사·재발급. |
 | **가구 격리** | 모든 `ledger_*` 테이블에 `household_id` 가 있고, RLS(`public.is_household_member(household_id)`)가 **자기 가구의 행만** 조회·수정·삭제할 수 있게 막는다. `anon` 롤은 어떤 테이블에도 접근할 수 없다. |
 | **한 계정 = 한 가구** | 가구에 참여한 계정은 다른 가구를 새로 만들거나 참여할 수 없다. |
 
@@ -34,7 +35,7 @@
 
 ### 데이터 테이블
 
-- `households`, `household_members`
+- `households` (`ingest_token` 포함), `household_members`
 - `ledger_settings` (가구당 1행, PK = `household_id`)
 - `ledger_books`, `ledger_categories`, `ledger_assets`, `ledger_cards`
 - `ledger_transactions`, `ledger_recurring_rules`, `ledger_budgets`
@@ -48,8 +49,10 @@
 | `public.get_my_household()` | 내 가구 정보 + `invite_code` + 구성원 목록 (jsonb, 없으면 `null`). |
 | `public.create_household(p_name, p_display_name)` | 새 가구 + 6자리 초대 코드 + 만든 사람(`owner`) + 기본 가계부 4개 + 기본 분류 + 설정 1행을 만들고 가구 정보를 반환. |
 | `public.join_household_by_code(p_code, p_display_name)` | 코드를 정리(공백 제거·대문자)해 가구를 찾고, 10명 정원 확인 후 `member` 로 참여. 이미 참여한 가구면 그대로 반환(멱등). |
+| `public.get_my_ingest_token()` | 내 가구의 개인 문자 토큰(`households.ingest_token`, text)을 반환. 로그인한 구성원은 자기 가구 토큰만 볼 수 있다. |
+| `public.rotate_ingest_token()` | 내 가구의 문자 토큰을 새 난수(24바이트 hex)로 재발급하고 새 값을 반환. 이전 토큰은 즉시 무효. (owner·member 모두 가능) |
 
-헬퍼: `public.is_household_member(p_hid uuid)`, `public.generate_invite_code()`.
+헬퍼: `public.is_household_member(p_hid uuid)`, `public.generate_invite_code()`, `public.generate_ingest_token()`.
 
 ---
 
@@ -81,7 +84,33 @@ Supabase Dashboard → **SQL Editor** 에서 [`schema.sql`](schema.sql) 전체�
 
 > 카카오 로그인이 안 될 때: 앱은 `provider` 미설정(`validation_failed`), Redirect URL 불일치(`redirect…not allowed`), 취소(`access_denied`), 만료를 구분해 한국어 안내를 띄운다. 대부분은 위 2)·3) 단계 누락이다.
 
-### 4) 이메일 로그인 / 회원가입 (보조)
+### 4) 문자 자동수신 (`sms-ingest` Edge Function · 선택)
+
+카드 승인 문자를 아이폰 단축어가 자동으로 보내 가계부에 기록하게 하려면 한 번만 설정한다.
+
+1. **SQL** — Supabase SQL Editor 에서 [`supabase/migrations/20261226_sms_ingest.sql`](supabase/migrations/20261226_sms_ingest.sql) 실행 (이미 `schema.sql` 을 새로 실행했다면 포함되어 있음).
+   - `households.ingest_token` 컬럼 + 기존 가구 백필 + `get_my_ingest_token()` · `rotate_ingest_token()` RPC 가 생긴다.
+2. **Edge Function** — [`supabase/functions/sms-ingest/index.ts`](supabase/functions/sms-ingest/index.ts) (외부 import 없는 단일 파일)
+   - CLI: `supabase functions deploy sms-ingest --no-verify-jwt`
+   - 대시보드: **Edge Functions → Via Editor** → 이름 `sms-ingest` → 파일 전체 붙여넣기 → **Verify JWT OFF** → Deploy
+   - `SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY` 는 Edge Runtime 이 자동 주입한다(따로 시크릿 등록 없음).
+3. **아이폰 단축어** — 앱 `더보기 → 문자 인식 규칙 → 내 자동문자 토큰` 의 `주소 복사` · `공개키 복사` · `토큰 복사` 로 세 값을 복사하고, `📖 매뉴얼 보기 (사진 포함)` 사진 3장을 따라 붙여넣는다.
+
+요청/응답:
+
+```
+POST https://iqkeukpwtwdftqwfoaha.supabase.co/functions/v1/sms-ingest
+Headers: apikey: <공개키> · x-ingest-secret: <내 자동문자 토큰> · Content-Type: application/json
+Body:    { "sms": "<문자 원문>", "owner_hint": "<선택: 구성원 닉네임>" }
+→ 200 { ok:true, recorded:true, status:"inserted", id, amount, merchant, card, book_name, message:"💰 15,000원 스타벅스 기록됐어요" }
+→ 200 duplicate / excluded / canceled, 401 잘못된 토큰, 422 parse_failed
+```
+
+- 토큰마다 가구가 달라 한 함수를 여러 가구가 함께 쓴다. 같은 가구의 문자는 `ingest_hash`(SHA-256)로 중복을 막는다.
+- 파서는 앱 문자 테스터(`src/app.js` 의 `SmsJs`)와 같은 코드를 그대로 옮긴 것이다 — 제외/치환 규칙, 카드 9종·KB국민 체크 출금 형식, 소유자(구성원 닉네임) 판별, `smsRoutes` 가계부 이동, `smsCategoryRules` 분류 자동 지정, 즉시결제 카드의 `unsettled` 정산 상태까지 같다.
+- 혼자 쓰는 가구(구성원 1명 이하)는 화면에서 숨긴 `공용`·`상대` 가계부로 문자를 넣지 않고 `나 → 고정` 순으로 귀속한다.
+
+### 5) 이메일 로그인 / 회원가입 (보조)
 
 - Supabase Dashboard → **Authentication → Providers → Email** 은 기본으로 켜져 있다.
 - 베타 테스터가 바로 쓰게 하려면 **Confirm email** 을 끄면 가입 즉시 로그인된다. 켜 두면 가입 후 메일함의 인증 링크를 누르면 `#access_token=…` 콜백으로 자동 로그인된다.
@@ -97,7 +126,7 @@ Supabase Dashboard → **SQL Editor** 에서 [`schema.sql`](schema.sql) 전체�
    - `초대 코드로 참여`: 6자리 코드 + 내 닉네임 → `join_household_by_code`
    - 닉네임은 카카오/프로필 이름으로 미리 채워진다.
 3. **앱** — 가계부 전환(통합 · 공용 · 고정 · 나 · 상대, 혼자 쓰는 가구는 통합 · 고정 · 나), 달력 · 일일 내역 · 검색 · 자산 · 카드(실적/즉시결제 정산판/복지카드 게이지) · 예산 · 통계 · 보고서 · TODO·메모 · 고정 금액 · 문자 인식 규칙/테스터 · Excel 백업/복원.
-   - **더보기 → 문자 인식 규칙** 맨 위 `📲 아이폰 자동 문자 인식 설정` 카드: iCloud 공유 단축어(`https://www.icloud.com/shortcuts/125024d82ce14179908e4ac765bd5dca`) `단축어 받기 ↗` · `링크 복사` 버튼과 아이폰 `단축어` 앱 자동화 6단계 매뉴얼(메시지 포함 `승인` → 즉시 실행 → 단축어 연결).
+   - **더보기 → 문자 인식 규칙** 맨 위 `📲 아이폰 자동 문자 인식 설정` 카드: iCloud 공유 단축어(`https://www.icloud.com/shortcuts/125024d82ce14179908e4ac765bd5dca`) `단축어 받기 ↗` · `링크 복사` 버튼, **`🔑 내 자동문자 토큰 (x-ingest-secret)`** 상자(마스킹 → `토큰 보기` · `토큰 복사` · `재발급`, 문자 수신 주소 `https://iqkeukpwtwdftqwfoaha.supabase.co/functions/v1/sms-ingest` + `주소 복사`, 공개 `apikey` + `공개키 복사`), 그리고 접혀 있는 **`📖 매뉴얼 보기 (사진 포함)`** — 6단계 안내 + 단축어 자동화 편집 화면을 번호·화살표로 표시한 사진 3장(`docs/guide-step1.jpg` · `guide-step2.jpg` · `guide-step3.jpg`). 토큰 조회 RPC가 아직 없으면(마이그레이션 전) `서버 설정 완료 후 발급됩니다` 라고 안내한다.
 4. **더보기 → 웹 버전** — PC·다른 기기에서 여는 주소(`https://dmsgh5634-cell.github.io/jeong-ledger/`) 1탭 복사, 6자리 웹 접속 코드(새 코드 만들기 · 코드 복사 · 잠금 켜기/끄기). 잠금이 켜져 있으면 PC(1024px 이상) 화면이나 `?web=1` 로 열었을 때 로그인 뒤 6자리 코드를 한 번 더 확인한다(코드는 `ledger_settings.extra.webAccessCode` · `webAccessGate`). 실제 인증과 데이터 보호는 기존 카카오/이메일 로그인 + RLS 그대로다.
 5. **더보기 → 가구 · 초대 코드** — 가계부 이름 변경, 내 닉네임 변경, 구성원 목록, 6자리 초대 코드 + 1탭 복사, 로그아웃.
 6. **더보기 → 🔔 기록 알림** — `기록될 때 알림 받기` 스위치(기본 켜짐, `localStorage` + `ledger_settings.extra.txnNotify`). 앱을 열어 둔 동안 새 거래가 기록되면(Realtime·문자 자동 기록·다른 구성원 기록) 앱 안 배너 `💰 15,000원 스타벅스 기록됐어요`를 띄우고, 브라우저 알림이 허용돼 있으면 Web Notification(서비스 워커 `showNotification` 우선)도 보낸다. 엑셀 일괄 가져오기는 알리지 않는다. 앱을 완전히 닫은 아이폰의 백그라운드 푸시는 `홈 화면에 추가` + v1.1(VAPID·Edge Function) 서버 푸시 설정이 필요하다(그전에는 아이폰 단축어 끝에 `알림 표시`를 붙여도 된다).
@@ -124,6 +153,9 @@ python3 -m http.server 8000
 - `src/index.template.html` — 스타일·HTML 셸
 - `src/xlsx.full.min.js` — SheetJS(Apache-2.0, Excel 입출력용 인라인)
 - `schema.sql` — Supabase 스키마 전체(테이블·RLS·RPC·Realtime)
+- `supabase/migrations/` — 이미 설치한 DB 에 나중에 붙이는 마이그레이션(실행 순서는 [`supabase/migrations/README.md`](supabase/migrations/README.md))
+- `supabase/functions/sms-ingest/index.ts` — 문자 자동수신 Edge Function (Verify JWT OFF)
+- `docs/guide-step1~3.jpg` — 아이폰 단축어 사진 매뉴얼(개인 주소·키는 가려서 새로 그림 · 원본 스크린샷은 저장소에 넣지 않음)
 - `sw.js` — 서비스 워커(웹 알림 표시 · 알림 클릭 시 앱 열기 · v1.1 백그라운드 Web Push 대비 `push` 핸들러). `index.html` 에서 `navigator.serviceWorker.register('sw.js')` 로 등록하며, 캐시는 하지 않는다.
 - `manifest.webmanifest`, `icons/` — PWA 매니페스트와 앱 아이콘(`正`)
 

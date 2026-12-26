@@ -1400,6 +1400,33 @@ a.btn{text-decoration:none}
 .sms-steps li::marker{font-weight:800;color:var(--accent)}
 .sms-steps b{color:var(--ink)}
 .sms-steps code{font-size:11.5px;padding:1px 5px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}
+/* 내 자동문자 토큰 (x-ingest-secret) 상자 */
+.sms-token-box{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px}
+.sms-token-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sms-token-title{font-size:13px;font-weight:800;color:var(--ink)}
+.sms-token-sub{font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.sms-token-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sms-token-val{flex:1 1 170px;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;overflow-x:auto;white-space:nowrap;user-select:all;-webkit-user-select:all}
+.sms-token-val.reveal{letter-spacing:.01em;font-size:12px}
+.sms-token-val.is-setup,.sms-token-val.is-loading{font-family:inherit;font-weight:700;color:var(--ink-2);letter-spacing:0;white-space:normal}
+.sms-token-val.is-error{font-family:inherit;font-weight:700;color:#b91c1c;letter-spacing:0;white-space:normal}
+.sms-token-btns{display:flex;gap:6px;flex-wrap:wrap}
+.sms-token-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sms-token-actions .btn{flex:1 1 auto}
+.sms-token-note{font-size:11.5px;line-height:1.55;color:var(--ink-2);margin-top:8px}
+.sms-token-note b{color:var(--ink)}
+.sms-token-kv{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.sms-token-kv .k{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--ink-2);min-width:74px}
+.sms-token-kv code{flex:1 1 150px;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:700;color:var(--accent-ink);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 8px;white-space:normal;word-break:break-all;overflow-wrap:anywhere;line-height:1.45;user-select:all;-webkit-user-select:all}
+/* 사진으로 따라 하기 (매뉴얼 안) */
+.sms-guide{margin-top:4px;padding-bottom:4px}
+.sms-guide-title{font-size:12.5px;font-weight:800;color:var(--ink);margin-bottom:8px}
+.sms-guide-fig{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2)}
+.sms-guide-fig figcaption{padding:9px 11px;font-size:12px;line-height:1.55;color:var(--ink-2);border-bottom:1px solid var(--line);background:var(--surface)}
+.sms-guide-fig figcaption b{color:var(--ink)}
+.sms-guide-fig figcaption code{font-size:11px;padding:1px 5px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}
+.sms-guide-step{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;padding:2px 8px;margin-right:5px}
+.sms-guide-fig img{display:block;width:100%;height:auto;background:#000}
 
 /* ============================== 기록 알림 배너 · 알림 설정 ============================== */
 .txn-banner-root{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:230;display:flex;justify-content:center;padding:0 12px;pointer-events:none}

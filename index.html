@@ -1400,6 +1400,33 @@ a.btn{text-decoration:none}
 .sms-steps li::marker{font-weight:800;color:var(--accent)}
 .sms-steps b{color:var(--ink)}
 .sms-steps code{font-size:11.5px;padding:1px 5px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}
+/* 내 자동문자 토큰 (x-ingest-secret) 상자 */
+.sms-token-box{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px}
+.sms-token-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sms-token-title{font-size:13px;font-weight:800;color:var(--ink)}
+.sms-token-sub{font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.sms-token-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sms-token-val{flex:1 1 170px;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;overflow-x:auto;white-space:nowrap;user-select:all;-webkit-user-select:all}
+.sms-token-val.reveal{letter-spacing:.01em;font-size:12px}
+.sms-token-val.is-setup,.sms-token-val.is-loading{font-family:inherit;font-weight:700;color:var(--ink-2);letter-spacing:0;white-space:normal}
+.sms-token-val.is-error{font-family:inherit;font-weight:700;color:#b91c1c;letter-spacing:0;white-space:normal}
+.sms-token-btns{display:flex;gap:6px;flex-wrap:wrap}
+.sms-token-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sms-token-actions .btn{flex:1 1 auto}
+.sms-token-note{font-size:11.5px;line-height:1.55;color:var(--ink-2);margin-top:8px}
+.sms-token-note b{color:var(--ink)}
+.sms-token-kv{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.sms-token-kv .k{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--ink-2);min-width:74px}
+.sms-token-kv code{flex:1 1 150px;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:700;color:var(--accent-ink);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 8px;white-space:normal;word-break:break-all;overflow-wrap:anywhere;line-height:1.45;user-select:all;-webkit-user-select:all}
+/* 사진으로 따라 하기 (매뉴얼 안) */
+.sms-guide{margin-top:4px;padding-bottom:4px}
+.sms-guide-title{font-size:12.5px;font-weight:800;color:var(--ink);margin-bottom:8px}
+.sms-guide-fig{margin:0 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2)}
+.sms-guide-fig figcaption{padding:9px 11px;font-size:12px;line-height:1.55;color:var(--ink-2);border-bottom:1px solid var(--line);background:var(--surface)}
+.sms-guide-fig figcaption b{color:var(--ink)}
+.sms-guide-fig figcaption code{font-size:11px;padding:1px 5px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}
+.sms-guide-step{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;padding:2px 8px;margin-right:5px}
+.sms-guide-fig img{display:block;width:100%;height:auto;background:#000}
 
 /* ============================== 기록 알림 배너 · 알림 설정 ============================== */
 .txn-banner-root{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:230;display:flex;justify-content:center;padding:0 12px;pointer-events:none}
@@ -2934,6 +2961,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     HOUSEHOLD = null;
     SYNC_STATE.webGateError = '';
     clearWebUnlock();
+    resetIngestTokenMem();
     notifResetSession();
     txnNotifyResetSession();
     lastSynced = null;
@@ -4616,6 +4644,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     HOUSEHOLD = null;
     SYNC_STATE.webGateError = '';
     clearWebUnlock();
+    resetIngestTokenMem();
     notifResetSession();
     txnNotifyResetSession();
     store = null;
@@ -7757,16 +7786,97 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
   // 아이폰 자동 문자 인식 단축어 (iCloud 공유 링크) — 문자 인식 규칙 맨 위 카드
   var SMS_SHORTCUT_URL = 'https://www.icloud.com/shortcuts/125024d82ce14179908e4ac765bd5dca';
+  // 내 자동문자 토큰 (x-ingest-secret) — 가구마다 하나뿐인 개인 토큰.
+  //   · 조회: RPC get_my_ingest_token() / 재발급: RPC rotate_ingest_token()
+  //   · 토큰 값은 Edge Function sms-ingest 가 households.ingest_token 과 대조해 그 가구에만 기록한다.
+  //   · 메모리에만 보관한다(localStorage 저장 안 함). 로그아웃하면 비운다.
+  var INGEST_TOKEN_MEM = { token: '', fetched: false, loading: false, reveal: false, needsSetup: false, error: '', forHid: '' };
+  function resetIngestTokenMem() { INGEST_TOKEN_MEM.token = ''; INGEST_TOKEN_MEM.fetched = false; INGEST_TOKEN_MEM.loading = false; INGEST_TOKEN_MEM.reveal = false; INGEST_TOKEN_MEM.needsSetup = false; INGEST_TOKEN_MEM.error = ''; INGEST_TOKEN_MEM.forHid = ''; }
+  function ingestEndpointUrl() { return supaCfg().url + '/functions/v1/sms-ingest'; }
+  function ingestPublicKey() { return supaCfg().key; }
+  function ingestTokenMask() { return '••••••••••••••••••••••••'; }
+  function ingestKeyPreview(k) { k = String(k || ''); return k.length > 32 ? k.slice(0, 14) + '…' + k.slice(-8) : k; }
+  function isIngestSetupMissing(err) {
+    var msg = String((err && err.message) || err || '');
+    return !!(err && (err.status === 404 || err.code === 'PGRST202')) || /get_my_ingest_token|rotate_ingest_token|Could not find the function|schema cache/i.test(msg);
+  }
+  async function loadIngestToken(force) {
+    if (!isSupabaseSession()) return;
+    var hNow = hid() || '';
+    if (!force && INGEST_TOKEN_MEM.forHid && INGEST_TOKEN_MEM.forHid !== hNow) resetIngestTokenMem();
+    if (INGEST_TOKEN_MEM.loading) return;
+    if (INGEST_TOKEN_MEM.fetched && !force) return;
+    INGEST_TOKEN_MEM.forHid = hNow;
+    INGEST_TOKEN_MEM.loading = true;
+    INGEST_TOKEN_MEM.error = '';
+    try {
+      var tok = await rpcCall('get_my_ingest_token', {});
+      INGEST_TOKEN_MEM.token = typeof tok === 'string' ? tok : '';
+      INGEST_TOKEN_MEM.needsSetup = false;
+    } catch (e) {
+      if (isIngestSetupMissing(e)) INGEST_TOKEN_MEM.needsSetup = true;
+      else INGEST_TOKEN_MEM.error = String((e && e.message) || '토큰을 불러오지 못했어요');
+    } finally {
+      INGEST_TOKEN_MEM.fetched = true;
+      INGEST_TOKEN_MEM.loading = false;
+    }
+    if (ui.screen === 'app' && ui.view === 'settings' && ui.settingsTab === 'sms') renderApp();
+  }
+  function ingestTokenBoxHtml() {
+    var h = '<div class="sms-token-box" id="ingestTokenBox">';
+    if (!isSupabaseSession()) {
+      h += '<div class="sms-token-head"><span class="sms-token-title">🔑 내 자동문자 토큰</span><span class="badge">데모</span></div>' +
+        '<p class="sms-token-note">데모 모드에는 자동 문자 수신 토큰이 없어요. 실제 가계부에 로그인하면 우리 가계부 전용 토큰이 여기에 나와요.</p>' +
+        '</div>';
+      return h;
+    }
+    var st = INGEST_TOKEN_MEM;
+    var hasTok = !!st.token;
+    var pending = st.loading || (!st.fetched && !st.needsSetup && !st.error);
+    var valHtml;
+    if (pending) valHtml = '<span class="sms-token-val is-loading" id="ingestTokenValue">불러오는 중…</span>';
+    else if (st.needsSetup) valHtml = '<span class="sms-token-val is-setup" id="ingestTokenValue">서버 설정 완료 후 발급됩니다</span>';
+    else if (st.error) valHtml = '<span class="sms-token-val is-error" id="ingestTokenValue">토큰을 불러오지 못했어요</span>';
+    else if (!hasTok) valHtml = '<span class="sms-token-val is-setup" id="ingestTokenValue">서버 설정 완료 후 발급됩니다</span>';
+    else valHtml = '<span class="sms-token-val' + (st.reveal ? ' reveal' : '') + '" id="ingestTokenValue">' + esc(st.reveal ? st.token : ingestTokenMask()) + '</span>';
+    h += '<div class="sms-token-head"><span class="sms-token-title">🔑 내 자동문자 토큰</span><span class="sms-token-sub">(x-ingest-secret)</span></div>' +
+      '<div class="sms-token-row">' + valHtml +
+        '<div class="sms-token-btns">' +
+          '<button type="button" class="btn xs" id="ingestTokenToggle" data-action="ingest-token-toggle" aria-pressed="' + (st.reveal ? 'true' : 'false') + '"' + (!hasTok ? ' disabled' : '') + '>' + (st.reveal ? '토큰 숨기기' : '토큰 보기') + '</button>' +
+          '<button type="button" class="btn xs" id="ingestTokenCopy" data-action="ingest-token-copy"' + (!hasTok ? ' disabled' : '') + '>토큰 복사</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sms-token-actions">' +
+        '<button type="button" class="btn xs" id="ingestTokenRotate" data-action="ingest-token-rotate">재발급</button>' +
+        (st.error ? '<button type="button" class="btn xs" id="ingestTokenReload" data-action="ingest-token-reload">다시 불러오기</button>' : '') +
+      '</div>' +
+      '<p class="sms-token-note">' + (st.needsSetup
+        ? '⏳ 서버 설정 완료 후 발급됩니다. 관리자가 Supabase에 새 설정을 한 번 넣으면 여기서 토큰이 보여요.'
+        : (st.error ? '⚠️ ' + esc(st.error) + ' — 잠시 뒤 <b>다시 불러오기</b>를 눌러 주세요.'
+        : '이 토큰은 우리 가계부 전용이에요. 다른 사람과 나눌 필요 없고, <b>재발급</b>하면 지금 단축어에 넣은 토큰은 바로 멈춰요.')) + '</p>' +
+      '<div class="sms-token-kv"><span class="k">주소 (URL)</span><code id="ingestEndpointUrl">' + esc(ingestEndpointUrl()) + '</code>' +
+        '<button type="button" class="btn xs" id="ingestUrlCopy" data-action="ingest-url-copy">주소 복사</button></div>' +
+      '<div class="sms-token-kv"><span class="k">공개키 (apikey)</span><code id="ingestPublicKey">' + esc(ingestKeyPreview(ingestPublicKey())) + '</code>' +
+        '<button type="button" class="btn xs" id="ingestApiKeyCopy" data-action="ingest-apikey-copy">공개키 복사</button></div>' +
+    '</div>';
+    return h;
+  }
   function settingsSmsHtml() {
+    if (isSupabaseSession()) {
+      var hNow = hid() || '';
+      if (INGEST_TOKEN_MEM.forHid && INGEST_TOKEN_MEM.forHid !== hNow) resetIngestTokenMem();
+      if (!INGEST_TOKEN_MEM.fetched && !INGEST_TOKEN_MEM.loading) setTimeout(function () { loadIngestToken(false); }, 0);
+    }
     var h = '';
-    // 0) 아이폰 자동 문자 인식 설정 — 단축어 받기 + 6단계 매뉴얼 (맨 위)
+    // 0) 아이폰 자동 문자 인식 설정 — 단축어 받기 + 내 토큰 + 접어 둔 사진 매뉴얼 (맨 위)
     h += '<div class="card mt8 sms-shortcut-card" id="smsShortcutCard"><h3>📲 아이폰 자동 문자 인식 설정</h3>' +
       '<p class="note mt4">카드 승인 문자가 오면 아이폰 단축어가 자동으로 보내 새 내역으로 기록돼요.</p>' +
       '<div class="sms-sc-actions">' +
         '<a class="btn primary sms-sc-get" href="' + esc(SMS_SHORTCUT_URL) + '" target="_blank" rel="noopener noreferrer">단축어 받기 ↗</a>' +
         '<button type="button" class="btn" id="smsShortcutCopy" data-action="sms-shortcut-copy">링크 복사</button>' +
       '</div>' +
-      '<details class="sms-sc-manual" open><summary>자동 문자 인식 매뉴얼 <span class="muted small">6단계</span></summary>' +
+      ingestTokenBoxHtml() +
+      '<details class="sms-sc-manual" id="smsManualDetails"><summary>📖 매뉴얼 보기 (사진 포함)</summary>' +
         '<ol class="sms-steps">' +
           '<li>위 <b>단축어 받기</b>를 눌러 아이폰에 단축어를 추가해요.</li>' +
           '<li><b>단축어</b> 앱 → 아래쪽 <b>자동화</b> → 오른쪽 위 <b>+</b> → <b>메시지</b>를 선택해요.</li>' +
@@ -7775,6 +7885,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           '<li><b>알림 팁</b> · 단축어 맨 끝에 <b>알림 표시</b> 동작을 하나 추가하면 기록될 때마다 아이폰 상단 배너로 알려 드려요.</li>' +
           '<li><b>확인 팁</b> · 아래 <b>문자 인식 테스터</b>에 내 카드 문자를 붙여 넣어 먼저 잘 잡히는지 확인해 보세요!</li>' +
         '</ol>' +
+        '<div class="sms-guide" id="smsGuide">' +
+          '<div class="sms-guide-title">📸 사진으로 따라 하기 <span class="muted">— 단축어 자동화 편집 화면</span></div>' +
+          '<figure class="sms-guide-fig"><figcaption><span class="sms-guide-step">1단계</span> 자동화 조건 — <b>자동화</b> 스위치를 켜고, 메시지 필터의 <b>승인</b>은 그대로 둬요. 주소는 정가계부 문자 주소를 붙여넣어요.</figcaption>' +
+            '<img id="smsGuideImg1" src="docs/guide-step1.jpg" alt="1단계: 자동화 스위치를 켜고 메시지에 승인 포함, 정가계부 문자 주소 입력" width="720" height="833"></figure>' +
+          '<figure class="sms-guide-fig"><figcaption><span class="sms-guide-step">2단계</span> <b>자동화 ON</b> · <b>실행 전에 확인 OFF</b> 로 두고, <b>콘텐츠 가져오기 ∨</b> 를 눌러 아래 설정을 펼쳐요.</figcaption>' +
+            '<img id="smsGuideImg2" src="docs/guide-step2.jpg" alt="2단계: 자동화 ON, 실행 전에 확인 OFF, 콘텐츠 가져오기 펼치기" width="720" height="833"></figure>' +
+          '<figure class="sms-guide-fig"><figcaption><span class="sms-guide-step">3단계</span> <b>메서드 POST</b> · <b>apikey</b> 에 공개키 · <b>x-ingest-secret</b> 에 내 토큰 · <b>본문 요청 JSON</b> 의 <code>sms</code> 에 단축어 입력을 넣어요.</figcaption>' +
+            '<img id="smsGuideImg3" src="docs/guide-step3.jpg" alt="3단계: POST, apikey 공개키, x-ingest-secret 내 토큰, 본문 요청 JSON sms 단축어 입력" width="720" height="1190"></figure>' +
+          '<p class="note">주소·공개키·토큰은 위 <b>내 자동문자 토큰</b> 상자의 <b>주소 복사</b> · <b>공개키 복사</b> · <b>토큰 복사</b> 로 복사해 붙여넣어요.</p>' +
+        '</div>' +
       '</details>' +
     '</div>';
     // 1) 통합 문자 자동화 규칙 — 제목 치환 · 가계부 이동 · 분류 자동 지정을 키워드 하나로 한 번에
@@ -10683,7 +10803,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         var hit = bn ? store.books.filter(function (b) { return b.name === bn || displayBookName(b) === bn || normKey(displayBookName(b)) === normKey(bn); })[0] : null;
         if (hit) bid = hit.id;
       }
-      return bid && activeBookIds[bid] ? { id: r.id, keyword: smsRouteKeywordOf(r), bookId: bid, priority: smsRoutePriorityOf(r), active: r.active !== false && r.is_active !== false } : null;
+      if (!bid || !activeBookIds[bid]) return null;
+      // 혼자 쓰는 가구(공용·상대 숨김)에서는 숨긴 가계부로 가는 이동 규칙을 건너뛴다 — Edge Function chooseBook 과 동일.
+      var routeBookObj = store.books.filter(function (b) { return b.id === bid; })[0];
+      if (isSoloHousehold() && routeBookObj && isSoloHiddenBook(routeBookObj)) return null;
+      return { id: r.id, keyword: smsRouteKeywordOf(r), bookId: bid, priority: smsRoutePriorityOf(r), active: r.active !== false && r.is_active !== false };
     }).filter(Boolean);
     // 자동 분류 규칙도 활성 분류를 가리키는 것만 사용(Edge Function extractCategoryRules 와 동일)
     var activeCatIds = {};
@@ -10716,7 +10840,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       var routeBook = routeTargetId ? store.books.filter(function (b) { return b.id === routeTargetId; })[0] : null;
       var catHit = res.category || null;
       var catRuleLabel = catHit ? smsCategoryLabel(catHit) : '';
-      var defaultBookObj = store.books.filter(function (b) { return b.isDefault; })[0] || store.books[0];
+      var defaultBookObj = bookById(defaultVisibleBookId()) || store.books.filter(function (b) { return b.isDefault; })[0] || store.books[0];
       var bookLine;
       if (routeHit) bookLine = esc(routeBook ? displayBookName(routeBook) : smsRouteBookName(routeHit)) + ' (자동 이동 규칙: “' + esc(routeHit.keyword) + '” 일치)';
       else if (card && card.defaultBookId) bookLine = esc(bookName(card.defaultBookId)) + ' (카드 기본 가계부)';
@@ -11645,6 +11769,39 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       case 'copy-invite': copyInviteCode(); break;
       case 'web-url-copy': copyWithToast(WEB_APP_URL, '웹 버전 링크를 복사했습니다'); break;
       case 'sms-shortcut-copy': copyWithToast(SMS_SHORTCUT_URL, '단축어 링크를 복사했습니다'); break;
+      case 'ingest-token-toggle': if (!INGEST_TOKEN_MEM.token) { toast('토큰이 아직 발급되지 않았어요', 'err'); break; } INGEST_TOKEN_MEM.reveal = !INGEST_TOKEN_MEM.reveal; renderApp(); break;
+      case 'ingest-token-copy':
+        if (!INGEST_TOKEN_MEM.token) { toast(INGEST_TOKEN_MEM.needsSetup ? '서버 설정 완료 후 발급됩니다' : '토큰을 불러오는 중이에요', 'err'); break; }
+        copyWithToast(INGEST_TOKEN_MEM.token, '내 자동문자 토큰을 복사했습니다');
+        break;
+      case 'ingest-token-reload': INGEST_TOKEN_MEM.fetched = false; INGEST_TOKEN_MEM.error = ''; INGEST_TOKEN_MEM.needsSetup = false; loadIngestToken(true); break;
+      case 'ingest-url-copy': copyWithToast(ingestEndpointUrl(), '문자 수신 주소를 복사했습니다'); break;
+      case 'ingest-apikey-copy': copyWithToast(ingestPublicKey(), '공개키를 복사했습니다'); break;
+      case 'ingest-token-rotate': {
+        confirmDialog('토큰 재발급', '토큰을 새로 발급하면 <b>지금 아이폰 단축어에 넣어 둔 토큰은 바로 쓸 수 없게 돼요.</b> 새 토큰을 단축어에 다시 넣어야 해요.<br><span class="muted">계속할까요?</span>', '재발급', function () {
+          rpcCall('rotate_ingest_token', {}).then(function (tok) {
+            closeModal();
+            INGEST_TOKEN_MEM.token = typeof tok === 'string' ? tok : '';
+            INGEST_TOKEN_MEM.reveal = true;
+            INGEST_TOKEN_MEM.fetched = true;
+            INGEST_TOKEN_MEM.needsSetup = false;
+            INGEST_TOKEN_MEM.error = '';
+            renderApp();
+            toast('새 토큰을 발급했습니다. 단축어에 새 토큰을 다시 넣어 주세요', 'ok');
+          }).catch(function (e) {
+            closeModal();
+            if (isIngestSetupMissing(e)) {
+              INGEST_TOKEN_MEM.needsSetup = true;
+              INGEST_TOKEN_MEM.token = '';
+              renderApp();
+              toast('서버 설정 완료 후 발급됩니다', 'err');
+            } else {
+              toast('토큰을 재발급하지 못했어요: ' + String((e && e.message) || e), 'err');
+            }
+          });
+        }, true);
+        break;
+      }
       case 'web-code-copy': copyWithToast(ensureWebAccessCode(), '웹 접속 코드를 복사했습니다'); break;
       case 'web-code-refresh': {
         var exWebR = settingsExtra();
