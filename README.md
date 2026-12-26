@@ -1,0 +1,129 @@
+# 정가계부 (jeong-ledger)
+
+가족·룸메·친구가 **초대 코드 하나로** 함께 쓰는 무료 베타 가계부 웹앱(PWA).
+정적 사이트(GitHub Pages) + Supabase(Auth · PostgreSQL · RLS · Realtime)로 동작하며, 빌드 도구 없이 단일 `index.html` 로 배포된다.
+
+- 라이브: https://dmsgh5634-cell.github.io/jeong-ledger/
+- 저장소: https://github.com/dmsgh5634-cell/jeong-ledger
+- Supabase 프로젝트: `iqkeukpwtwdftqwfoaha` (https://iqkeukpwtwdftqwfoaha.supabase.co)
+
+---
+
+## 핵심 개념
+
+| 개념 | 설명 |
+| --- | --- |
+| **가구(household)** | 함께 쓰는 가계부 단위. `households` 행 하나가 가구 하나. |
+| **구성원(household_members)** | 가구에 속한 로그인 계정. 닉네임(`display_name`)과 역할(`owner`/`member`)을 가진다. 가구당 최대 **10명**. |
+| **초대 코드** | 헷갈리는 문자(I, O, 0, 1)를 뺀 6자리 대문자·숫자 코드. 가구당 하나이며 `더보기 → 가구 · 초대 코드`에서 복사할 수 있다. |
+| **가구 격리** | 모든 `ledger_*` 테이블에 `household_id` 가 있고, RLS(`public.is_household_member(household_id)`)가 **자기 가구의 행만** 조회·수정·삭제할 수 있게 막는다. `anon` 롤은 어떤 테이블에도 접근할 수 없다. |
+| **한 계정 = 한 가구** | 가구에 참여한 계정은 다른 가구를 새로 만들거나 참여할 수 없다. |
+
+### 기본 가계부 4개 (가구를 만들면 자동 생성)
+
+| 이름 | 용도 |
+| --- | --- |
+| 공용 | 함께 쓰는 공용 생활비 가계부 (기본) |
+| 고정 | 매월 반복되는 고정비·보험·저축 |
+| 나 | 내 개인 가계부 |
+| 상대 | 상대방 개인 가계부 |
+
+기본 분류(식비·생활·주거·교통·육아·의료·건강·문화·여가·의류·미용·경조사·보험·저축·세금·기타, 수입/지출/저축)와 설정, 기본 문자 제외 규칙(`정수기`) 1개도 함께 생성된다. 저축 분류(`상조`·`적금`·`청약`·`연금저축`)는 `kind = 'transfer'` 로 지출과 분리 합산된다.
+
+### 데이터 테이블
+
+- `households`, `household_members`
+- `ledger_settings` (가구당 1행, PK = `household_id`)
+- `ledger_books`, `ledger_categories`, `ledger_assets`, `ledger_cards`
+- `ledger_transactions`, `ledger_recurring_rules`, `ledger_budgets`
+- `ledger_sms_rules`, `ledger_todos`, `ledger_memos` (공유 메모)
+- `ledger_import_batches`, `ledger_ingest_logs`
+
+### RPC (SECURITY DEFINER, `authenticated` 전용)
+
+| RPC | 하는 일 |
+| --- | --- |
+| `public.get_my_household()` | 내 가구 정보 + `invite_code` + 구성원 목록 (jsonb, 없으면 `null`). |
+| `public.create_household(p_name, p_display_name)` | 새 가구 + 6자리 초대 코드 + 만든 사람(`owner`) + 기본 가계부 4개 + 기본 분류 + 설정 1행을 만들고 가구 정보를 반환. |
+| `public.join_household_by_code(p_code, p_display_name)` | 코드를 정리(공백 제거·대문자)해 가구를 찾고, 10명 정원 확인 후 `member` 로 참여. 이미 참여한 가구면 그대로 반환(멱등). |
+
+헬퍼: `public.is_household_member(p_hid uuid)`, `public.generate_invite_code()`.
+
+---
+
+## Supabase 설정 (최초 1회, 대시보드 수동 단계)
+
+### 1) 스키마 실행
+
+Supabase Dashboard → **SQL Editor** 에서 [`schema.sql`](schema.sql) 전체를 붙여넣고 실행한다.
+여러 번 실행해도 안전하도록(idempotent) 작성되어 있다. 실행하면 테이블·RLS·RPC·Realtime publication 이 한 번에 만들어진다.
+
+### 2) Authentication → URL Configuration
+
+- **Site URL**: `https://dmsgh5634-cell.github.io/jeong-ledger/`
+- **Redirect URLs** 에 아래를 추가:
+  - `https://dmsgh5634-cell.github.io/jeong-ledger/`
+  - (로컬 테스트용) `http://localhost:8000/`
+
+> 앱은 로그인 후 `window.location.origin + window.location.pathname` 으로 되돌아온다. 위 주소가 허용 목록에 없으면 Supabase가 콜백을 거부한다.
+
+### 3) Kakao 로그인 (선택 · 로그인 화면의 기본 버튼)
+
+1. [Kakao Developers](https://developers.kakao.com) → 내 애플리케이션 → 새 앱 생성(또는 기존 앱).
+2. **카카오 로그인** 활성화 → **Redirect URI** 에 등록:
+   `https://iqkeukpwtwdftqwfoaha.supabase.co/auth/v1/callback`
+3. **동의항목** 에서 닉네임(필수)을 켠다. 이메일은 카카오 비즈 앱이 아니면 제공되지 않을 수 있고, **정가계부는 이메일 없이 `user_id + 닉네임` 만으로 동작한다.**
+4. 앱 키 → **REST API 키**(Client ID) 와 (사용 중이면) **Client Secret** 을 복사.
+5. Supabase Dashboard → **Authentication → Providers → Kakao** 를 켜고 Client ID · Client Secret 을 붙여넣고 저장.
+6. 앱 로그인 화면에서 **카카오로 시작하기** 를 누르면 `…/auth/v1/authorize?provider=kakao&redirect_to=…` 로 이동해 로그인 후 돌아온다.
+
+> 카카오 로그인이 안 될 때: 앱은 `provider` 미설정(`validation_failed`), Redirect URL 불일치(`redirect…not allowed`), 취소(`access_denied`), 만료를 구분해 한국어 안내를 띄운다. 대부분은 위 2)·3) 단계 누락이다.
+
+### 4) 이메일 로그인 / 회원가입 (보조)
+
+- Supabase Dashboard → **Authentication → Providers → Email** 은 기본으로 켜져 있다.
+- 베타 테스터가 바로 쓰게 하려면 **Confirm email** 을 끄면 가입 즉시 로그인된다. 켜 두면 가입 후 메일함의 인증 링크를 누르면 `#access_token=…` 콜백으로 자동 로그인된다.
+- 무료 플랜은 메일 발송 한도가 작아 매직링크·인증 메일이 `email rate limit exceeded` 를 낼 수 있다.
+
+---
+
+## 앱 사용 흐름
+
+1. **로그인** — `카카오로 시작하기`(기본) 또는 접혀 있는 `이메일로 로그인 / 회원가입`.
+2. **온보딩** (가구가 없는 계정)
+   - `새 가계부 만들기`: 가계부 이름 + 내 닉네임 → `create_household`
+   - `초대 코드로 참여`: 6자리 코드 + 내 닉네임 → `join_household_by_code`
+   - 닉네임은 카카오/프로필 이름으로 미리 채워진다.
+3. **앱** — 가계부 전환(통합 · 공용 · 고정 · 나 · 상대), 달력 · 일일 내역 · 검색 · 자산 · 카드(실적/즉시결제 정산판/복지카드 게이지) · 예산 · 통계 · 보고서 · TODO·메모 · 고정 금액 · 문자 인식 규칙/테스터 · Excel 백업/복원.
+4. **더보기 → 가구 · 초대 코드** — 가계부 이름 변경, 내 닉네임 변경, 구성원 목록, 6자리 초대 코드 + 1탭 복사, 로그아웃.
+5. **동기화** — 같은 가구 구성원의 변경은 Supabase Realtime(`postgres_changes`, RLS 적용)으로 즉시 반영되고, 탭 복귀·포커스 시 즉시 재조회 + 30초 백업 폴링으로 보완한다.
+
+### 데모 모드
+
+로그인 화면의 `서버 연결 · 데모 체험` 안의 **데모로 둘러보기** 는 이 브라우저의 localStorage 샌드박스에서만 동작한다(Supabase에는 아무것도 쓰지 않음). 간단한 예시 데이터로 화면을 둘러볼 수 있다.
+
+---
+
+## 개발
+
+```bash
+# index.html 빌드 (src/index.template.html + src/app.js + src/xlsx.full.min.js 인라인)
+python3 scripts/build_index.py
+
+# 로컬 미리보기
+python3 -m http.server 8000
+# → http://localhost:8000/  (Supabase Redirect URLs 에 http://localhost:8000/ 추가 필요)
+```
+
+- `src/app.js` — 앱 전체 로직(단일 IIFE, 외부 번들러 없음)
+- `src/index.template.html` — 스타일·HTML 셸
+- `src/xlsx.full.min.js` — SheetJS(Apache-2.0, Excel 입출력용 인라인)
+- `schema.sql` — Supabase 스키마 전체(테이블·RLS·RPC·Realtime)
+- `manifest.webmanifest`, `icons/` — PWA 매니페스트와 앱 아이콘(`正`)
+
+### 보안 메모
+
+- 클라이언트에는 공개 **anon(publishable) 키**만 들어 있다. `service_role` 키는 어디에도 두지 않는다.
+- 접근 경계는 전적으로 PostgreSQL RLS + SECURITY DEFINER RPC 다. 화면 잠금(비밀번호) 방식이 아니다.
+- 로그인 토큰은 브라우저 `localStorage`(`jeong-ledger-session-v1`)에 보관하며, 만료 시 `refresh_token` 으로 자동 갱신한다.
+- 카카오 OAuth 는 PKCE(S256)로 요청하고, 콜백 후 URL의 `code`/토큰 파편을 정리한다.
