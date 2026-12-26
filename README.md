@@ -94,7 +94,7 @@ Supabase Dashboard → **SQL Editor** 에서 [`schema.sql`](schema.sql) 전체�
    - CLI: `supabase functions deploy sms-ingest --no-verify-jwt`
    - 대시보드: **Edge Functions → Via Editor** → 이름 `sms-ingest` → 파일 전체 붙여넣기 → **Verify JWT OFF** → Deploy
    - `SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY` 는 Edge Runtime 이 자동 주입한다(따로 시크릿 등록 없음).
-3. **아이폰 단축어** — 앱 `더보기 → 문자 인식 규칙 → 내 자동문자 토큰` 의 `주소 복사` · `공개키 복사` · `토큰 복사` 로 세 값을 복사하고, `📖 매뉴얼 보기 (사진 포함)` 사진 3장을 따라 붙여넣는다.
+3. **아이폰 단축어** — 앱 `더보기 → 문자 인식 규칙 → 🔑 단축어에 붙여 넣을 값` 의 `주소 복사` · `공개키 복사` · `토큰 복사` 로 세 값을 단축어 `콘텐츠 가져오기` 순서(① 주소 → ② 공개키 → ③ 내 자동문자 토큰)대로 복사하고, `📖 매뉴얼 보기 (사진 포함)` 사진 3장을 따라 붙여넣는다.
 
 요청/응답:
 
@@ -126,7 +126,7 @@ Body:    { "sms": "<문자 원문>", "owner_hint": "<선택: 구성원 닉네임
    - `초대 코드로 참여`: 6자리 코드 + 내 닉네임 → `join_household_by_code`
    - 닉네임은 카카오/프로필 이름으로 미리 채워진다.
 3. **앱** — 가계부 전환(통합 · 공용 · 고정 · 나 · 상대, 혼자 쓰는 가구는 통합 · 고정 · 나), 달력 · 일일 내역 · 검색 · 자산 · 카드(실적/즉시결제 정산판/복지카드 게이지) · 예산 · 통계 · 보고서 · TODO·메모 · 고정 금액 · 문자 인식 규칙/테스터 · Excel 백업/복원.
-   - **더보기 → 문자 인식 규칙** 맨 위 `📲 아이폰 자동 문자 인식 설정` 카드: iCloud 공유 단축어(`https://www.icloud.com/shortcuts/125024d82ce14179908e4ac765bd5dca`) `단축어 받기 ↗` · `링크 복사` 버튼, **`🔑 내 자동문자 토큰 (x-ingest-secret)`** 상자(마스킹 → `토큰 보기` · `토큰 복사` · `재발급`, 문자 수신 주소 `https://iqkeukpwtwdftqwfoaha.supabase.co/functions/v1/sms-ingest` + `주소 복사`, 공개 `apikey` + `공개키 복사`), 그리고 접혀 있는 **`📖 매뉴얼 보기 (사진 포함)`** — 6단계 안내 + 단축어 자동화 편집 화면을 번호·화살표로 표시한 사진 3장(`docs/guide-step1.jpg` · `guide-step2.jpg` · `guide-step3.jpg`). 토큰 조회 RPC가 아직 없으면(마이그레이션 전) `서버 설정 완료 후 발급됩니다` 라고 안내한다.
+   - **더보기 → 문자 인식 규칙** 맨 위 `📲 아이폰 자동 문자 인식 설정` 카드: iCloud 공유 단축어(`https://www.icloud.com/shortcuts/125024d82ce14179908e4ac765bd5dca`) `단축어 받기 ↗` · `링크 복사` 버튼, `🔑 단축어에 붙여 넣을 값` 상자(위에서부터 단축어 `콘텐츠 가져오기` 순서 — ① 주소 `https://iqkeukpwtwdftqwfoaha.supabase.co/functions/v1/sms-ingest` + `주소 복사`, ② 공개 `apikey` + `공개키 복사`, ③ 내 자동문자 토큰 `x-ingest-secret` 마스킹 → `토큰 보기` · `토큰 복사` · `재발급`), 그리고 접혀 있는 **`📖 매뉴얼 보기 (사진 포함)`** — 6단계 안내 + 단축어 자동화 편집 화면을 번호·화살표로 표시한 사진 3장(`docs/guide-step1.jpg` · `guide-step2.jpg` · `guide-step3.jpg`). 토큰 조회 RPC가 아직 없으면(마이그레이션 전) `서버 설정 완료 후 발급됩니다` 라고 안내한다.
 4. **더보기 → 웹 버전** — PC·다른 기기에서 여는 주소(`https://dmsgh5634-cell.github.io/jeong-ledger/`) 1탭 복사, 6자리 웹 접속 코드(새 코드 만들기 · 코드 복사 · 잠금 켜기/끄기). 잠금이 켜져 있으면 PC(1024px 이상) 화면이나 `?web=1` 로 열었을 때 로그인 뒤 6자리 코드를 한 번 더 확인한다(코드는 `ledger_settings.extra.webAccessCode` · `webAccessGate`). 실제 인증과 데이터 보호는 기존 카카오/이메일 로그인 + RLS 그대로다.
 5. **더보기 → 가구 · 초대 코드** — 가계부 이름 변경, 내 닉네임 변경, 구성원 목록, 6자리 초대 코드 + 1탭 복사, 로그아웃.
 6. **더보기 → 🔔 기록 알림** — `기록될 때 알림 받기` 스위치(기본 켜짐, `localStorage` + `ledger_settings.extra.txnNotify`). 앱을 열어 둔 동안 새 거래가 기록되면(Realtime·문자 자동 기록·다른 구성원 기록) 앱 안 배너 `💰 15,000원 스타벅스 기록됐어요`를 띄우고, 브라우저 알림이 허용돼 있으면 Web Notification(서비스 워커 `showNotification` 우선)도 보낸다. 엑셀 일괄 가져오기는 알리지 않는다. 앱을 완전히 닫은 아이폰의 백그라운드 푸시는 `홈 화면에 추가` + v1.1(VAPID·Edge Function) 서버 푸시 설정이 필요하다(그전에는 아이폰 단축어 끝에 `알림 표시`를 붙여도 된다).
