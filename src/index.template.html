@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=3">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=3">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=3">
-<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=4">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=4">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=4">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4">
+<link rel="manifest" href="manifest.webmanifest?v=4">
 <title>정가계부 — 가족·룸메와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -1385,7 +1385,7 @@ a.btn{text-decoration:none}
 .web-gate-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:24px;font-weight:800;letter-spacing:.34em;text-align:center;padding:12px 10px 12px 20px}
 .sms-sample-box{border:1px dashed var(--line-strong);border-radius:12px;padding:10px 12px;background:var(--surface-2)}
 .sms-sample-row{gap:6px}
-/* 아이폰 자동 문자 인식 설정 카드 (문자 인식 규칙 맨 위) */
+/* 아이폰 자동 문자 인식 설정 카드 (자동 문자 인식 설정 › 아이폰 탭) */
 .sms-shortcut-card{border-color:var(--accent);background:linear-gradient(180deg,var(--accent-soft) 0%,var(--surface) 62%)}
 .sms-shortcut-card h3{font-size:15px}
 .sms-sc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -1427,6 +1427,44 @@ a.btn{text-decoration:none}
 .sms-guide-fig figcaption code{font-size:11px;padding:1px 5px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}
 .sms-guide-step{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;padding:2px 8px;margin-right:5px}
 .sms-guide-fig img{display:block;width:100%;height:auto;background:#000}
+/* 자동 문자 인식 설정 — 분리된 전용 메뉴 (아이폰 · 안드로이드) */
+.sms-setup-link{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;margin-top:8px;padding:11px 13px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;background:var(--surface);font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+.sms-setup-link b{color:var(--accent-ink)}
+.sms-setup-link:hover{background:var(--accent-soft)}
+.sms-setup-hero{border-color:var(--accent);background:linear-gradient(180deg,var(--accent-soft) 0%,var(--surface) 62%)}
+.sms-setup-hero h3{font-size:15px}
+.sms-setup-cred .sms-token-box{margin-top:0;border:0;border-radius:0;padding:0;background:transparent}
+.sms-os-tabs{display:flex;gap:6px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
+.sms-os-tab{flex:1 1 0;min-width:0;padding:10px 8px;border-radius:10px;border:1px solid transparent;font-size:12.5px;font-weight:800;line-height:1.25;color:var(--ink-2);white-space:nowrap}
+@media (max-width:430px){.sms-os-tab{font-size:12px;padding:9px 6px;white-space:normal}}
+@media (max-width:380px){.sms-os-tab{font-size:11px;padding:8px 4px}}
+.sms-os-tab:hover{color:var(--ink)}
+.sms-os-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 12px -6px rgba(30,54,85,.55)}
+.sms-os-tab[data-os="android"].active{background:var(--sage);border-color:var(--sage);box-shadow:0 4px 12px -6px rgba(14,143,126,.55)}
+@media (max-width:380px){.sms-os-tab{font-size:11.5px;padding:9px 5px}}
+.sms-os-panel{margin-top:12px}
+.sms-os-panel .sms-steps{padding-left:19px;margin-bottom:10px}
+.sms-and-steps{counter-reset:ands;list-style:none;padding-left:0!important}
+.sms-and-steps>li{position:relative;padding-left:27px}
+.sms-and-steps>li::before{counter-increment:ands;content:counter(ands);position:absolute;left:0;top:1px;width:19px;height:19px;border-radius:50%;background:var(--sage);color:#fff;font-size:11px;font-weight:800;line-height:19px;text-align:center}
+.sms-and-http{margin:8px 0 6px;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:7px}
+.sms-and-kv{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+.sms-and-kv>.k{flex:0 0 84px;font-size:11.5px;font-weight:800;color:var(--ink-2);padding-top:5px}
+.sms-and-kv-block{flex-direction:column;align-items:stretch;gap:5px}
+.sms-and-kv-block>.k{flex:none;padding-top:0}
+.sms-and-kv>code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:800;padding:3px 7px;border-radius:7px;background:var(--surface);border:1px solid var(--line);color:var(--accent-ink)}
+.sms-and-kv b{color:var(--ink)}
+.sms-and-headers{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:1.5}
+.sms-and-headers code,.sms-and-alt code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--surface);border:1px solid var(--line);color:var(--accent-ink);word-break:break-all}
+.sms-and-body{flex:1 1 170px;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.sms-and-kv-block .sms-and-body{flex:none}
+.sms-and-body .btn{flex:none}
+.sms-and-body code{flex:1 1 130px;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:800;color:var(--accent-ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 8px;white-space:pre-wrap;word-break:break-all;user-select:all;-webkit-user-select:all}
+.sms-and-alt{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-2);padding-top:6px;border-top:1px dashed var(--line)}
+.sms-and-alt>span{min-width:0}
+.sms-and-alt>.btn{align-self:flex-start}
+.sms-and-tip{border:1px dashed var(--line-strong);border-radius:12px;padding:9px 11px;background:var(--surface-2)}
+.sms-inline-link{font-size:11.5px;font-weight:800;color:var(--accent);text-decoration:underline;padding:2px 2px}
 
 /* ============================== 기록 알림 배너 · 알림 설정 ============================== */
 .txn-banner-root{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:230;display:flex;justify-content:center;padding:0 12px;pointer-events:none}

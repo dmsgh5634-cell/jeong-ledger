@@ -1184,6 +1184,7 @@
     loginTab: 'supabase',
     view: 'calendar',
     settingsTab: '',
+    smsSetupOs: 'ios',
     masterTab: 'categories',
     catOrderEdit: false,
     bookId: loadUiBook() || BOOK_SHARED,
@@ -2715,7 +2716,7 @@
   // 5. 로그인 화면 (Supabase 실제 DB 로그인 + 분리된 데모 샌드박스)
   // ===========================================================================
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=3" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=4" alt="정가계부" width="64" height="64">';
   }
   function loginLoadingHtml() {
     return '<div class="login-wrap"><div class="login-card">' + loginLogoHtml() +
@@ -5778,6 +5779,7 @@
     ['general', '⚙️', '기준정보', '가계부 이름·월 시작일·통화 등 기본 설정'],
     ['master', '🗂️', '분류·태그·자산·카드', '분류·태그·자산·카드 관리'],
     ['recurring', '📆', '고정 금액', '매월 반복되는 월세·보험·저축·구독'],
+    ['smsSetup', '📲', '자동 문자 인식 설정', '아이폰 단축어 · 안드로이드 MacroDroid 자동 수신 설정'],
     ['sms', '💬', '문자 인식 규칙', '카드·은행 문자 자동 분류 · 가계부 자동 이동 규칙과 테스터'],
     ['excel', '📊', 'Excel 백업·복원', '내역 내보내기와 엑셀 가져오기 이력'],
     ['data', '💾', '데이터 관리', 'JSON 백업·복원과 전체 초기화']
@@ -5811,6 +5813,7 @@
     else if (tab === 'general') h += settingsGeneralHtml();
     else if (tab === 'master') h += settingsMasterHtml();
     else if (tab === 'recurring') h += settingsRecurringHtml();
+    else if (tab === 'smsSetup') h += settingsSmsSetupHtml();
     else if (tab === 'sms') h += settingsSmsHtml();
     else if (tab === 'excel') h += settingsExcelHtml();
     else if (tab === 'data') h += settingsDataHtml();
@@ -6327,7 +6330,7 @@
       INGEST_TOKEN_MEM.fetched = true;
       INGEST_TOKEN_MEM.loading = false;
     }
-    if (ui.screen === 'app' && ui.view === 'settings' && ui.settingsTab === 'sms') renderApp();
+    if (ui.screen === 'app' && ui.view === 'settings' && (ui.settingsTab === 'sms' || ui.settingsTab === 'smsSetup')) renderApp();
   }
   function ingestTokenBoxHtml() {
     var h = '<div class="sms-token-box" id="ingestTokenBox">';
@@ -6366,25 +6369,26 @@
       '<p class="sms-token-note">' + (st.needsSetup
         ? '⏳ 서버 설정 완료 후 발급됩니다. 관리자가 Supabase에 새 설정을 한 번 넣으면 여기서 토큰이 보여요.'
         : (st.error ? '⚠️ ' + esc(st.error) + ' — 잠시 뒤 <b>다시 불러오기</b>를 눌러 주세요.'
-        : '이 토큰은 우리 가계부 전용이에요. 다른 사람과 나눌 필요 없고, <b>재발급</b>하면 지금 단축어에 넣은 토큰은 바로 멈춰요.')) + '</p>' +
+        : '이 토큰은 우리 가계부 전용이에요. 다른 사람과 나눌 필요 없고, <b>재발급</b>하면 지금 자동 문자 설정에 넣은 토큰은 바로 멈춰요.')) + '</p>' +
     '</div>';
     return h;
   }
-  function settingsSmsHtml() {
-    if (isSupabaseSession()) {
-      var hNow = hid() || '';
-      if (INGEST_TOKEN_MEM.forHid && INGEST_TOKEN_MEM.forHid !== hNow) resetIngestTokenMem();
-      if (!INGEST_TOKEN_MEM.fetched && !INGEST_TOKEN_MEM.loading) setTimeout(function () { loadIngestToken(false); }, 0);
-    }
-    var h = '';
-    // 0) 아이폰 자동 문자 인식 설정 — 단축어 받기 + 내 토큰 + 접어 둔 사진 매뉴얼 (맨 위)
-    h += '<div class="card mt8 sms-shortcut-card" id="smsShortcutCard"><h3>📲 아이폰 자동 문자 인식 설정</h3>' +
-      '<p class="note mt4">카드 승인 문자가 오면 아이폰 단축어가 자동으로 보내 새 내역으로 기록돼요.</p>' +
+  // ===========================================================================
+  // 16-A2. 📲 자동 문자 인식 설정 — 아이폰(단축어) · 안드로이드(MacroDroid) 자동 수신 설정
+  // ---------------------------------------------------------------------------
+  //  * 문자 인식 규칙(문자 자동화 규칙 · 제외 규칙 · 테스터)과 분리된 전용 메뉴.
+  //  * 공용 자격증명(🔑 단축어에 붙여 넣을 값: ① 주소 → ② 공개키 → ③ 내 자동문자 토큰)을
+  //    맨 위에 두고, 그 아래 OS 탭(🍎 아이폰 / 🤖 안드로이드)으로 설치·설정 방법을 안내한다.
+  // ===========================================================================
+  var SMS_ANDROID_BODY_SMS = '{"sms": "{sms_message}"}';
+  var SMS_ANDROID_BODY_NOTI = '{"sms": "{notification}"}';
+  function smsIosSetupHtml() {
+    return '<div class="sms-os-panel" id="smsOsPanelIos" role="tabpanel" aria-labelledby="smsOsTabIos">' +
+      '<p class="note mb8">카드 승인 문자가 오면 아이폰 <b>단축어</b>가 자동으로 보내 새 내역으로 기록돼요.</p>' +
       '<div class="sms-sc-actions">' +
         '<a class="btn primary sms-sc-get" href="' + esc(SMS_SHORTCUT_URL) + '" target="_blank" rel="noopener noreferrer">단축어 받기 ↗</a>' +
         '<button type="button" class="btn" id="smsShortcutCopy" data-action="sms-shortcut-copy">링크 복사</button>' +
       '</div>' +
-      ingestTokenBoxHtml() +
       '<details class="sms-sc-manual" id="smsManualDetails"><summary>📖 매뉴얼 보기 (사진 포함)</summary>' +
         '<ol class="sms-steps">' +
           '<li>위 <b>단축어 받기</b>를 눌러 아이폰에 단축어를 추가해요.</li>' +
@@ -6406,6 +6410,72 @@
         '</div>' +
       '</details>' +
     '</div>';
+  }
+  function smsAndroidSetupHtml() {
+    return '<div class="sms-os-panel" id="smsOsPanelAndroid" role="tabpanel" aria-labelledby="smsOsTabAndroid">' +
+      '<p class="note mb8">안드로이드는 <b>MacroDroid</b> 앱(0원)으로 문자·알림을 받아 정가계부로 보내요. <b>토스 · 카카오페이 · 삼성페이</b> 같은 카드·페이 앱의 결제 <b>알림</b>도 잡을 수 있어요.</p>' +
+      '<ol class="sms-steps sms-and-steps">' +
+        '<li><b>Play 스토어</b>에서 <b>MacroDroid</b> 무료 설치 → 첫 실행에서 SMS·알림 접근 권한을 허용해요.</li>' +
+        '<li><b>매크로 추가</b> → 트리거 <b>＋</b> → <b>연결/통신 → SMS 수신</b> ' +
+          '<span class="muted">(또는 <b>기기 이벤트 → 알림 수신</b>으로 카드사·페이 앱을 선택)</span> → 내용 포함에 <code>승인</code> 입력 ' +
+          '<span class="muted">(필요하면 <code>결제</code>, <code>출금</code>도 추가)</span></li>' +
+        '<li><b>동작 ＋</b> → <b>웹 상호작용 → HTTP 요청</b>을 골라 아래처럼 채워요.' +
+          '<div class="sms-and-http">' +
+            '<div class="sms-and-kv"><span class="k">요청 방식</span><code>POST</code></div>' +
+            '<div class="sms-and-kv"><span class="k">URL</span><span>위 <b>① 주소 복사</b>를 붙여 넣기</span></div>' +
+            '<div class="sms-and-kv"><span class="k">헤더 3개</span>' +
+              '<div class="sms-and-headers">' +
+                '<div><code>apikey</code> = 위 <b>② 공개키 복사</b></div>' +
+                '<div><code>x-ingest-secret</code> = 위 <b>③ 내 토큰 복사</b></div>' +
+                '<div><code>Content-Type</code> = <code>application/json</code></div>' +
+              '</div></div>' +
+            '<div class="sms-and-kv sms-and-kv-block"><span class="k">본문 (Content body)</span>' +
+              '<div class="sms-and-body"><code id="smsAndroidBodyText">' + esc(SMS_ANDROID_BODY_SMS) + '</code>' +
+                '<button type="button" class="btn xs primary" id="smsAndroidBodyCopy" data-action="sms-android-body-copy">본문 복사</button></div></div>' +
+            '<div class="sms-and-alt"><span>알림 수신으로 보낼 때는 <code id="smsAndroidNotiBodyText">' + esc(SMS_ANDROID_BODY_NOTI) + '</code></span>' +
+              '<button type="button" class="btn xs" id="smsAndroidNotiBodyCopy" data-action="sms-android-notibody-copy">알림용 본문 복사</button></div>' +
+          '</div></li>' +
+        '<li>오른쪽 위 <b>저장</b> → 매크로 목록의 스위치를 <b>ON</b>으로 켜요.</li>' +
+      '</ol>' +
+      '<p class="note sms-and-tip">💡 <b>알림 팁</b> · 동작을 하나 더 추가해 <b>알림 표시</b>를 넣으면 기록될 때마다 화면 위쪽에 떠요.<br>' +
+        '<b>확인 팁</b> · 아래 <b>문자 인식 규칙</b>의 테스터에서 내 카드 문자가 잘 잡히는지 먼저 확인해 보세요. ' +
+        '<button type="button" class="sms-inline-link" id="smsAndroidGoRules" data-action="settings-tab" data-tab="sms">문자 인식 규칙으로 →</button></p>' +
+    '</div>';
+  }
+  function settingsSmsSetupHtml() {
+    if (isSupabaseSession()) {
+      var hNow = hid() || '';
+      if (INGEST_TOKEN_MEM.forHid && INGEST_TOKEN_MEM.forHid !== hNow) resetIngestTokenMem();
+      if (!INGEST_TOKEN_MEM.fetched && !INGEST_TOKEN_MEM.loading) setTimeout(function () { loadIngestToken(false); }, 0);
+    }
+    var os = ui.smsSetupOs === 'android' ? 'android' : 'ios';
+    var h = '';
+    // 0) 안내 헤더
+    h += '<div class="card mt8 sms-setup-hero" id="smsSetupCard"><h3>📲 자동 문자 인식 설정</h3>' +
+      '<p class="note mt4">카드 승인·결제 문자가 오면 폰이 자동으로 정가계부에 보내 새 내역으로 기록돼요. 아이폰은 <b>단축어</b>, 안드로이드는 <b>MacroDroid</b> 앱을 써요. 아래 ①주소·②공개키·③토큰은 두 방식 모두에 똑같이 넣어요.</p>' +
+    '</div>';
+    // 1) 공용 자격증명 카드 — ① 주소 → ② 공개키 → ③ 내 자동문자 토큰
+    h += '<div class="card mt8 sms-setup-cred" id="smsSetupCredCard">' + ingestTokenBoxHtml() + '</div>';
+    // 2) OS 탭 — 🍎 아이폰 (단축어) / 🤖 안드로이드 (MacroDroid)
+    h += '<div class="card mt8 sms-os-card" id="smsOsCard">' +
+      '<div class="sms-os-tabs" role="tablist" aria-label="휴대폰 종류">' +
+        '<button type="button" role="tab" class="sms-os-tab' + (os === 'ios' ? ' active' : '') + '" id="smsOsTabIos" aria-selected="' + (os === 'ios' ? 'true' : 'false') + '" data-action="sms-os-tab" data-os="ios">🍎 아이폰 (단축어)</button>' +
+        '<button type="button" role="tab" class="sms-os-tab' + (os === 'android' ? ' active' : '') + '" id="smsOsTabAndroid" aria-selected="' + (os === 'android' ? 'true' : 'false') + '" data-action="sms-os-tab" data-os="android">🤖 안드로이드 (MacroDroid)</button>' +
+      '</div>' +
+      (os === 'android' ? smsAndroidSetupHtml() : smsIosSetupHtml()) +
+    '</div>';
+    return h;
+  }
+  function settingsSmsHtml() {
+    if (isSupabaseSession()) {
+      var hNow = hid() || '';
+      if (INGEST_TOKEN_MEM.forHid && INGEST_TOKEN_MEM.forHid !== hNow) resetIngestTokenMem();
+      if (!INGEST_TOKEN_MEM.fetched && !INGEST_TOKEN_MEM.loading) setTimeout(function () { loadIngestToken(false); }, 0);
+    }
+    var h = '';
+    // 0) 자동 수신 설정은 전용 메뉴 [자동 문자 인식 설정]에서 — 맨 위 한 줄 링크
+    h += '<button type="button" class="sms-setup-link" id="smsSetupLink" data-action="settings-tab" data-tab="smsSetup">' +
+      '<span>자동 수신 설정(아이폰·안드로이드)은 <b>자동 문자 인식 설정</b>에서 할 수 있어요 →</span></button>';
     // 1) 통합 문자 자동화 규칙 — 제목 치환 · 가계부 이동 · 분류 자동 지정을 키워드 하나로 한 번에
     var uniGroups = smsUnifiedGroups();
     h += '<div class="card mt8 sms-unified-card"><div class="between mb8"><div><h3>💬 문자 자동화 규칙</h3><p class="note">키워드 하나로 <b>제목 치환 · 가계부 이동 · 분류 자동 지정</b>을 한 번에 설정합니다. 예: “에버온” → 제목 “전기차 충전” / 공용 / 교통 &gt; 전기차 충전비. 키워드와 함께 세 가지 중 원하는 것만 골라 채워도 됩니다. 여러 키워드는 <b>쉼표(,)</b>로 한 번에: <code>의원, 병원</code>.</p></div>' +
@@ -6932,7 +7002,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+      body: body, icon: 'icons/icon-192.png?v=4', badge: 'icons/icon-192.png?v=4',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -10278,6 +10348,9 @@
       case 'copy-invite': copyInviteCode(); break;
       case 'web-url-copy': copyWithToast(WEB_APP_URL, '웹 버전 링크를 복사했습니다'); break;
       case 'sms-shortcut-copy': copyWithToast(SMS_SHORTCUT_URL, '단축어 링크를 복사했습니다'); break;
+      case 'sms-os-tab': ui.smsSetupOs = el.dataset.os === 'android' ? 'android' : 'ios'; renderApp(); break;
+      case 'sms-android-body-copy': copyWithToast(SMS_ANDROID_BODY_SMS, 'MacroDroid 본문(JSON)을 복사했습니다'); break;
+      case 'sms-android-notibody-copy': copyWithToast(SMS_ANDROID_BODY_NOTI, '알림 수신용 본문(JSON)을 복사했습니다'); break;
       case 'ingest-token-toggle': if (!INGEST_TOKEN_MEM.token) { toast('토큰이 아직 발급되지 않았어요', 'err'); break; } INGEST_TOKEN_MEM.reveal = !INGEST_TOKEN_MEM.reveal; renderApp(); break;
       case 'ingest-token-copy':
         if (!INGEST_TOKEN_MEM.token) { toast(INGEST_TOKEN_MEM.needsSetup ? '서버 설정 완료 후 발급됩니다' : '토큰을 불러오는 중이에요', 'err'); break; }
@@ -10287,7 +10360,7 @@
       case 'ingest-url-copy': copyWithToast(ingestEndpointUrl(), '문자 수신 주소를 복사했습니다'); break;
       case 'ingest-apikey-copy': copyWithToast(ingestPublicKey(), '공개키를 복사했습니다'); break;
       case 'ingest-token-rotate': {
-        confirmDialog('토큰 재발급', '토큰을 새로 발급하면 <b>지금 아이폰 단축어에 넣어 둔 토큰은 바로 쓸 수 없게 돼요.</b> 새 토큰을 단축어에 다시 넣어야 해요.<br><span class="muted">계속할까요?</span>', '재발급', function () {
+        confirmDialog('토큰 재발급', '토큰을 새로 발급하면 <b>지금 단축어·MacroDroid에 넣어 둔 토큰은 바로 쓸 수 없게 돼요.</b> 새 토큰을 자동 문자 인식 설정에 다시 넣어야 해요.<br><span class="muted">계속할까요?</span>', '재발급', function () {
           rpcCall('rotate_ingest_token', {}).then(function (tok) {
             closeModal();
             INGEST_TOKEN_MEM.token = typeof tok === 'string' ? tok : '';
@@ -10296,7 +10369,7 @@
             INGEST_TOKEN_MEM.needsSetup = false;
             INGEST_TOKEN_MEM.error = '';
             renderApp();
-            toast('새 토큰을 발급했습니다. 단축어에 새 토큰을 다시 넣어 주세요', 'ok');
+            toast('새 토큰을 발급했습니다. 자동 문자 인식 설정에 새 토큰을 다시 넣어 주세요', 'ok');
           }).catch(function (e) {
             closeModal();
             if (isIngestSetupMissing(e)) {

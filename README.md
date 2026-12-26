@@ -157,7 +157,7 @@ python3 -m http.server 8000
 - `supabase/functions/sms-ingest/index.ts` — 문자 자동수신 Edge Function (Verify JWT OFF)
 - `docs/guide-step1~3.jpg` — 아이폰 단축어 사진 매뉴얼(개인 주소·키는 가려서 새로 그림 · 원본 스크린샷은 저장소에 넣지 않음)
 - `sw.js` — 서비스 워커(웹 알림 표시 · 알림 클릭 시 앱 열기 · v1.1 백그라운드 Web Push 대비 `push` 핸들러). `index.html` 에서 `navigator.serviceWorker.register('sw.js')` 로 등록하며, 캐시는 하지 않는다.
-- `manifest.webmanifest`, `icons/` — PWA 매니페스트와 앱 아이콘(`正`)
+- `manifest.webmanifest`, `icons/` — PWA 매니페스트와 앱 아이콘(겹친 흰색·세이지 에메랄드 알약 · `#1e3655` 남색)
 
 ### 보안 메모
 
