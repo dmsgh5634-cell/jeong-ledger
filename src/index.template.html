@@ -1385,6 +1385,21 @@ a.btn{text-decoration:none}
 .web-gate-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:24px;font-weight:800;letter-spacing:.34em;text-align:center;padding:12px 10px 12px 20px}
 .sms-sample-box{border:1px dashed var(--line-strong);border-radius:12px;padding:10px 12px;background:var(--surface-2)}
 .sms-sample-row{gap:6px}
+/* 아이폰 자동 문자 인식 설정 카드 (문자 인식 규칙 맨 위) */
+.sms-shortcut-card{border-color:var(--accent);background:linear-gradient(180deg,var(--accent-soft) 0%,var(--surface) 62%)}
+.sms-shortcut-card h3{font-size:15px}
+.sms-sc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sms-sc-actions .btn{flex:1 1 130px;padding:11px 14px;font-size:13.5px;border-radius:12px}
+@media (min-width:1024px){.sms-sc-actions .btn{flex:none}}
+.sms-sc-manual{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px}
+.sms-sc-manual>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;padding:10px 0;font-size:12.5px;font-weight:800;color:var(--ink)}
+.sms-sc-manual>summary::-webkit-details-marker{display:none}
+.sms-sc-manual>summary::after{content:'⌄';margin-left:auto;color:var(--ink-2);font-size:12px;transition:transform .15s}
+.sms-sc-manual[open]>summary::after{transform:rotate(180deg)}
+.sms-steps{margin:0 0 12px;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.sms-steps li::marker{font-weight:800;color:var(--accent)}
+.sms-steps b{color:var(--ink)}
+.sms-steps code{font-size:11.5px;padding:1px 5px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}
 
 /* ============================== 기록 알림 배너 · 알림 설정 ============================== */
 .txn-banner-root{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:230;display:flex;justify-content:center;padding:0 12px;pointer-events:none}
