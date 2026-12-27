@@ -7378,7 +7378,7 @@
     return h;
   }
 
-  // ---- 요약 탭: 이번 달 지출 요약 카드 + 어디에 썼나(트리맵) ----
+  // ---- 요약 탭: 이번 달 지출 요약 카드 + 정기 결제 + 어디에 썼나(트리맵) ----
   function viewOverview() {
     var mk = ui.month;
     var range = periodRange(mk);
@@ -7407,7 +7407,24 @@
       '</div>' +
     '</div>';
 
-    // 2) 어디에 썼나 (트리맵) — 크기별로 글자를 줄여 겹침 0
+    // 2) 정기 결제 — 기존 recurring_rules 기반 (절약 탭에서 이동)
+    var recs = activeRecurringExpenseRules();
+    var recTotal = recs.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
+    h += '<div class="v-card" id="svRecurringCard"><div class="v-card-head"><span class="v-ic">' + svgIcon('repeat') + '</span><div><h3>정기 결제</h3><p class="v-sub">매달 빠져나가는 구독·고정 지출</p></div></div>';
+    if (!recs.length) {
+      h += '<div class="sv-empty"><span class="sv-empty-ic">' + svgIcon('card') + '</span><br>등록된 정기 결제가 없어요</div>';
+    } else {
+      h += '<div class="sv-total-row"><span class="svt-l">활성 정기 결제 ' + recs.length + '건 · 월 합계</span><b class="svt-v" id="svRecTotal" data-value="' + recTotal + '">' + fmtWon(recTotal) + '</b></div>';
+      h += '<div class="sv-rec-list" id="svRecList">' + recs.slice(0, 4).map(function (r) {
+        var c = r.categoryId ? catById(r.categoryId) : null;
+        var emoji = c ? (PARENT_EMOJI[c.parent] || '🔁') : '🔁';
+        return '<div class="sv-rec-item"><span class="svr-ic" aria-hidden="true">' + esc(emoji) + '</span><span class="svr-main"><span class="svr-name">' + esc(r.name || '정기 결제') + '</span><span class="svr-sub">매월 ' + esc(r.dayOfMonth || 1) + '일' + (c ? ' · ' + esc(c.parent + ' · ' + c.name) : '') + '</span></span><b class="svr-amt">' + fmtWon(r.amount) + '</b></div>';
+      }).join('') + (recs.length > 4 ? '<p class="note">외 ' + (recs.length - 4) + '건 더 있어요</p>' : '') + '</div>';
+      h += '<div class="sv-action"><button type="button" class="sv-btn ghost" data-action="more-settings" data-tab="recurring">정기 결제 관리</button></div>';
+    }
+    h += '</div>';
+
+    // 3) 어디에 썼나 (트리맵) — 크기별로 글자를 줄여 겹침 0
     h += '<div class="v-card" id="whereSpentCard"><div class="v-card-head"><span class="v-ic">' + svgIcon('grid') + '</span><div><h3>어디에 썼나</h3><p class="v-sub">면적이 클수록, 색이 진할수록 많이 쓴 곳이에요</p></div></div>';
     if (!cats.length || s.expense <= 0) {
       h += '<div class="tmap-empty">이번 달 지출 내역이 없어요.</div>';
@@ -7585,7 +7602,7 @@
     return h;
   }
 
-  // ---- 절약 탭 ----
+  // ---- 절약 · 요약 탭 공용: 활성 정기 결제 규칙 ----
   function activeRecurringExpenseRules() {
     return (store.recurring || []).filter(function (r) { return r && r.active !== false && (r.kind || 'expense') === 'expense'; })
       .sort(function (a, b) { return (Number(b.amount) || 0) - (Number(a.amount) || 0); });
@@ -7690,24 +7707,7 @@
     var txns = txnsFor(ui.bookId, range.from, range.to);
     var h = '';
 
-    // 1) 정기 결제 — 기존 recurring_rules 기반
-    var recs = activeRecurringExpenseRules();
-    var recTotal = recs.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
-    h += '<div class="v-card" id="svRecurringCard"><div class="v-card-head"><span class="v-ic">' + svgIcon('repeat') + '</span><div><h3>정기 결제</h3><p class="v-sub">매달 빠져나가는 구독·고정 지출</p></div></div>';
-    if (!recs.length) {
-      h += '<div class="sv-empty"><span class="sv-empty-ic">' + svgIcon('card') + '</span><br>등록된 정기 결제가 없어요</div>';
-    } else {
-      h += '<div class="sv-total-row"><span class="svt-l">활성 정기 결제 ' + recs.length + '건 · 월 합계</span><b class="svt-v" id="svRecTotal" data-value="' + recTotal + '">' + fmtWon(recTotal) + '</b></div>';
-      h += '<div class="sv-rec-list" id="svRecList">' + recs.slice(0, 4).map(function (r) {
-        var c = r.categoryId ? catById(r.categoryId) : null;
-        var emoji = c ? (PARENT_EMOJI[c.parent] || '🔁') : '🔁';
-        return '<div class="sv-rec-item"><span class="svr-ic" aria-hidden="true">' + esc(emoji) + '</span><span class="svr-main"><span class="svr-name">' + esc(r.name || '정기 결제') + '</span><span class="svr-sub">매월 ' + esc(r.dayOfMonth || 1) + '일' + (c ? ' · ' + esc(c.parent + ' · ' + c.name) : '') + '</span></span><b class="svr-amt">' + fmtWon(r.amount) + '</b></div>';
-      }).join('') + (recs.length > 4 ? '<p class="note">외 ' + (recs.length - 4) + '건 더 있어요</p>' : '') + '</div>';
-      h += '<div class="sv-action"><button type="button" class="sv-btn ghost" data-action="more-settings" data-tab="recurring">정기 결제 관리</button></div>';
-    }
-    h += '</div>';
-
-    // 2) 카드별 사용량 — 이번 달 카드별 결제 합계 + 실적 목표 게이지 (복지카드 잔여 한도 바로 위)
+    // 1) 카드별 사용량 — 이번 달 카드별 결제 합계 + 실적 목표 게이지 (복지카드 잔여 한도 바로 위)
     var activeCards = (store.cards || []).filter(function (c) { return c && c.active !== false; });
     if (activeCards.length) {
       var mRange = periodRange(mk);
@@ -7756,7 +7756,7 @@
       h += '</div>';
     }
 
-    // 3) 복지카드 잔여 한도 — 게이지는 '남은 양'을 그린다(쓸수록 줄어듦). 복지카드 설정이 있을 때만 표시
+    // 2) 복지카드 잔여 한도 — 게이지는 '남은 양'을 그린다(쓸수록 줄어듦). 복지카드 설정이 있을 때만 표시
     var wfCards = (store.cards || []).filter(function (c) { return c && c.active !== false && welfareConfigFor(c); });
     if (wfCards.length) {
       h += '<div class="v-card" id="svWelfareCard"><div class="v-card-head"><span class="v-ic">' + svgIcon('card') + '</span><div><h3>복지카드 잔여 한도</h3><p class="v-sub">올해 남은 사용 가능 금액이에요</p></div></div>';
