@@ -3263,29 +3263,8 @@
   function svgIcon(name) {
     return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (UI_ICONS[name] || '') + '</svg>';
   }
-  var NAV_GROUPS = [
-    { title: '메인', items: [['calendar', 'calendar', '달력'], ['daily', 'daily', '일일 내역'], ['stats', 'stats', '통계'], ['tags', 'report', '보고서']] },
-    { title: '자산과 계획', items: [['assets', 'assets', '자산'], ['cards', 'cards', '카드'], ['budgets', 'budgets', '예산']] }
-  ];
-  // PC 좌측 사이드바 — 자주 찾는 설정·관리 화면 바로가기
-  var SIDE_SETTINGS = [
-    ['categories', 'categories', '분류 관리', { tab: 'master', master: 'categories' }],
-    ['tags', 'tags', '태그 관리', { tab: 'master', master: 'tags' }],
-    ['assets_cards', 'cards', '자산·카드 관리', { tab: 'master', master: 'assets' }],
-    ['recurring', 'recurring', '고정 금액 관리', { tab: 'recurring' }],
-    ['sms', 'sms', '문자 자동화/테스터', { tab: 'sms' }],
-    ['general', 'settings', '기준정보', { tab: 'general' }]
-  ];
-  function sideSettingActive(opt) {
-    if (!opt || ui.view !== 'settings') return false;
-    if ((ui.settingsTab || '') !== opt.tab) return false;
-    if (opt.master) {
-      var mt = ui.masterTab || 'categories';
-      if (opt.master === 'assets' && (mt === 'assets' || mt === 'cards')) return true;
-      if (opt.master !== mt) return false;
-    }
-    return true;
-  }
+  // PC 좌측 사이드바는 모바일과 같은 5개 기본 탭(홈·요약·분석·사용·절약)만 주 메뉴로 두고,
+  // 나머지(전체 내역·목록, TODO·메모, 검색, 설정, 가계부·멤버 관리, 더보기)는 구분선 아래 보조 도구로 모은다.
 
   function renderSidebar() {
     var h = '';
@@ -3297,33 +3276,23 @@
     });
     h += '</div>';
     h += '<button type="button" class="btn primary side-add" id="sideQuickAdd" data-action="quick-tx"><span aria-hidden="true">＋</span> 내역 추가</button>';
-    // 주 메뉴 5탭 (모바일 하단 pill 과 같음)
-    h += '<div class="side-group"><div class="side-title">메뉴</div>';
+    // 주 메뉴 5탭 — 모바일 하단 pill 과 정확히 같은 5개·같은 순서 (홈→요약→분석→사용→절약)
+    h += '<div class="side-group side-primary-group"><div class="side-title">메뉴</div>';
     [['home', 'home', '홈'], ['overview', 'report', '요약'], ['analysis', 'stats', '분석'], ['usage', 'card', '사용'], ['savings', 'piggy', '절약']].forEach(function (m) {
       var act = (ui.view === m[0]);
       h += '<button type="button" class="side-item side-main' + (act ? ' active' : '') + '" data-action="nav" data-view="' + m[0] + '"><span class="ic">' + svgIcon(m[1]) + '</span><span>' + m[2] + '</span></button>';
     });
     h += '</div>';
-    NAV_GROUPS.forEach(function (g) {
-      h += '<div class="side-group"><div class="side-title">' + esc(g.title) + '</div>';
-      g.items.forEach(function (it) {
-        h += '<button type="button" class="side-item' + (ui.view === it[0] ? ' active' : '') + '" data-action="nav" data-view="' + it[0] + '"><span class="ic">' + svgIcon(it[1]) + '</span><span>' + esc(it[2]) + '</span></button>';
-        if (it[0] === 'tags') {
-          h += '<button type="button" class="side-item" data-action="side-todo-memo"><span class="ic">' + svgIcon('todo') + '</span><span>TODO·메모</span></button>';
-        }
-      });
-      h += '</div>';
-    });
-    h += '<div class="side-group side-settings-group"><div class="side-title">설정 · 관리</div>';
-    SIDE_SETTINGS.forEach(function (s) {
-      var o = s[3] || {};
-      h += '<button type="button" class="side-item side-setting-item' + (sideSettingActive(o) ? ' active' : '') + '" data-action="side-settings" data-tab="' + esc(o.tab || '') + '"' + (o.master ? ' data-master="' + esc(o.master) + '"' : '') + '><span class="ic">' + svgIcon(s[1]) + '</span><span>' + esc(s[2]) + '</span></button>';
-    });
-    h += '<button type="button" class="side-item' + (ui.view === 'search' ? ' active' : '') + '" data-action="nav" data-view="search"><span class="ic">' + svgIcon('search') + '</span><span>검색</span></button>';
+    // 구분선 아래 — 보조 도구(기능을 잃지 않게 정리)
+    h += '<div class="side-divider" role="separator" aria-hidden="true"></div>';
+    h += '<div class="side-group side-util-group" aria-label="보조 도구">';
+    h += '<button type="button" class="side-item side-util' + (ui.view === 'daily' ? ' active' : '') + '" data-action="nav" data-view="daily"><span class="ic">' + svgIcon('list') + '</span><span>전체 내역 · 목록</span></button>';
+    h += '<button type="button" class="side-item side-util' + (ui.view === 'calendar' ? ' active' : '') + '" data-action="side-todo-memo"><span class="ic">' + svgIcon('todo') + '</span><span>TODO · 메모</span></button>';
+    h += '<button type="button" class="side-item side-util' + (ui.view === 'search' ? ' active' : '') + '" data-action="nav" data-view="search"><span class="ic">' + svgIcon('search') + '</span><span>검색</span></button>';
+    h += '<button type="button" class="side-item side-util' + ((ui.view === 'settings' && !ui.settingsTab) ? ' active' : '') + '" data-action="nav" data-view="settings"><span class="ic">' + svgIcon('settings') + '</span><span>설정</span></button>';
+    h += '<button type="button" class="side-item side-util' + ((ui.view === 'settings' && ui.settingsTab === 'household') ? ' active' : '') + '" data-action="side-settings" data-tab="household"><span class="ic">' + svgIcon('users') + '</span><span>가계부 · 멤버 관리</span></button>';
+    h += '<button type="button" class="side-item side-util" data-action="more-open"><span class="ic">' + svgIcon('more') + '</span><span>더보기 · 전체 메뉴</span></button>';
     h += '</div>';
-    h += '<div class="side-group"><div class="side-title">더보기</div>' +
-      '<button type="button" class="side-item" data-action="more-open"><span class="ic">' + svgIcon('sliders') + '</span><span>더보기 · 설정</span></button>' +
-    '</div>';
     h += '<div class="side-foot">' +
       '<div class="side-mode">' + (isSupabaseSession() ? '🔐 Supabase 연동 중: ' + esc(session.email || '') + '<br>실시간 동기화 · ' + syncStatusLabel() : '🧪 데모 모드 · localStorage') + '</div>' +
       '<button type="button" class="btn sm" data-action="logout">로그아웃</button>' +
@@ -3354,7 +3323,6 @@
   }
   function heroToolsHtml() {
     return '<div class="hero-tools">' +
-      '<button type="button" class="hero-btn" id="heroSearchBtn" data-action="nav" data-view="search" aria-label="검색" title="검색">' + svgIcon('search') + '</button>' +
       '<button type="button" class="hero-btn" id="heroMoreBtn" data-action="more-open" aria-label="더보기" title="더보기">' + svgIcon('sliders') + '</button>' +
       '<button type="button" class="hero-btn" id="heroRefreshBtn" data-action="sync-now" aria-label="새로고침" title="새로고침">' + svgIcon('refresh') + '</button>' +
       notifBellHtml() +
@@ -4011,7 +3979,11 @@
     opt = opt || {};
     var m = buildCalendarModel();
     var head = opt.home
-      ? '<div class="v-card-head cal-v5-head"><span class="v-ic">' + svgIcon('cal') + '</span><div style="min-width:0"><h3>달력</h3><p class="v-sub cal-v5-sub">좌우로 밀면 달 이동 · 날짜를 누르면 아래에 내역</p></div></div>'
+      ? '<div class="v-card-head cal-v5-head"><span class="v-ic">' + svgIcon('cal') + '</span><div class="cal-v5-title" style="min-width:0;flex:1"><h3>달력</h3><p class="v-sub cal-v5-sub">좌우로 밀면 달 이동 · 날짜를 누르면 아래에 내역</p></div>' +
+          '<div class="cal-head-tools" role="group" aria-label="달력 도구">' +
+            '<button type="button" class="cal-tool-btn" id="homeMemoBtn" data-action="quick-memo" aria-label="공유 메모" title="공유 메모">' + svgIcon('memo') + '</button>' +
+            '<button type="button" class="cal-tool-btn" id="homeSearchBtn" data-action="nav" data-view="search" aria-label="검색" title="검색">' + svgIcon('search') + '</button>' +
+          '</div></div>'
       : '<div class="cal-pc-head"><div class="cal-pc-title">' + esc(m.monthFull) + '</div><div class="cal-pc-sub">날짜를 클릭하면 오른쪽에 그 날의 상세 내역이 열립니다</div></div>';
     var cls = opt.home ? 'v-card home-cal-card' : 'card cal-card';
     var idAttr = opt.home ? ' id="homeCalCard"' : '';
@@ -7259,6 +7231,7 @@
   UI_ICONS.grid = '<rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/>';
   UI_ICONS.clock = '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 1.8"/>';
   UI_ICONS.cal = '<rect x="3.5" y="5" width="17" height="15.5" rx="2.8"/><path d="M3.5 9.5h17M8 3.2v3.4M16 3.2v3.4"/>';
+  UI_ICONS.memo = '<path d="M5 4.5h10.5l3.5 3.5v11.5H5z"/><path d="M15.5 4.5V8H19"/><path d="M8 12h8M8 15.5h5"/>';
   UI_ICONS.repeat = '<path d="M17 2.8 20.2 6 17 9.2"/><path d="M3.5 11V9a3 3 0 0 1 3-3h13.7"/><path d="M7 21.2 3.8 18 7 14.8"/><path d="M20.5 13v2a3 3 0 0 1-3 3H3.8"/>';
   UI_ICONS.spark = '<path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18l-1.8-5.4L4.5 10.8 10.2 9z"/><path d="M18.5 15.5 19.3 18l2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>';
   UI_ICONS.card = '<rect x="3" y="6" width="18" height="12.5" rx="2.8"/><path d="M3 10.5h18M6.5 15h3"/>';
@@ -8708,10 +8681,28 @@
       t.createdBy = notifLocalActor();
       store.transactions.push(t);
     }
+    // '매월 반복 지출로도 등록' 체크 시: 새 내역 저장과 함께 고정 금액 규칙(ledger_recurring_rules)을 만든다
+    //  · 기존 고정 금액 관리 화면과 같은 store.recurring 행(같은 스키마·TABLE_DEFS 매핑)을 추가한다
+    //  · 자동 반영(autoPost) = true, 이번 달은 방금 저장한 내역과 겹쳐 중복 판정으로 건너뛴다
+    var createdRec = null;
+    if (!existing && !!fd.get('alsoRecurring') && (kind === 'expense' || kind === 'income')) {
+      var recDay = Math.min(31, Math.max(1, Math.round(Number(fd.get('repeatDay')) || Number(String(date).slice(8, 10)) || 1)));
+      var recCat = categoryId ? catById(categoryId) : null;
+      var recName = String(t.merchant || '').trim() || (recCat ? recCat.name : '') || (kind === 'income' ? '반복 수입' : '반복 지출');
+      createdRec = {
+        id: uid('rec'), bookId: bookId, name: recName.slice(0, 80), kind: kind, amount: amount,
+        categoryId: categoryId, assetId: assetId, toAssetId: null,
+        cardId: kind === 'expense' ? cardId : null,
+        dayOfMonth: recDay, intervalMonths: 1,
+        startMonth: String(date).slice(0, 7) + '-01', endMonth: null, autoPost: true,
+        tags: (t.tags || []).slice(), memo: t.memo || '', active: true
+      };
+      store.recurring.push(createdRec);
+    }
     persist();
     closeModal();
     renderApp();
-    toast(existing ? '내역을 수정했습니다' : '내역을 추가했습니다', 'ok');
+    toast(existing ? '내역을 수정했습니다' : (createdRec ? ('내역을 추가하고 매월 ' + (kind === 'income' ? '수입' : '지출') + '로도 등록했습니다') : '내역을 추가했습니다'), 'ok');
     if (ui.catDrill && !form.getAttribute('data-entry')) reopenCatDrillIfAny();
     else if (ui.settleDrill && !form.getAttribute('data-entry')) reopenSettleDrillIfAny();
   }
@@ -8787,6 +8778,7 @@
     var kind = st.kind || 'expense';
     var bookId = resolveRealBookId(opts.bookId || ui.bookId);
     var date = st.date;
+    var repDay = Math.min(31, Math.max(1, Math.round(Number(String(date).slice(8, 10)) || 1)));
     var h = '<div class="modal-backdrop entry-backdrop" data-action="modal-close"><div class="modal entry-modal" id="txEntry" role="dialog" aria-modal="true">' +
       '<form data-form="tx" id="txEntryForm" data-entry="1" novalidate>' +
         '<input type="hidden" name="kind" value="' + esc(kind) + '">' +
@@ -8851,6 +8843,15 @@
             '</div>' +
             '<div class="field entry-field-transfer' + (kind === 'transfer' ? '' : ' hide') + '"><label>저축 도착 계좌 (선택)</label><select class="select" name="toAssetId">' + assetOptionsHtml('', '선택 안 함') + '</select></div>' +
             '<div class="field"><label>메모 (선택)</label><input type="text" class="input entry-input" name="memo" maxlength="200" placeholder="메모를 입력하세요"></div>' +
+            '<div class="field entry-field-repeat" id="entryRepeatField">' +
+              '<label class="entry-repeat-toggle" for="entryAlsoRecurring"><input type="checkbox" name="alsoRecurring" id="entryAlsoRecurring" value="1"><span class="entry-repeat-lbl" id="entryRepeatLbl">매월 반복 지출로도 등록</span></label>' +
+              '<div class="entry-repeat-day hide" id="entryRepeatDayBox">' +
+                '<span>매월</span>' +
+                '<input type="number" class="entry-repeat-day-in" name="repeatDay" id="entryRepeatDay" min="1" max="31" step="1" inputmode="numeric" value="' + repDay + '" aria-label="매월 반복일">' +
+                '<span>일</span>' +
+                '<span class="entry-repeat-hint" id="entryRepeatHint">매월 ' + repDay + '일 반복</span>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
           '<div class="form-error alert err hide"></div>' +
         '</div>' +
@@ -8884,7 +8885,8 @@
     txEntry = {
       kind: opts.kind || 'expense', date: opts.date || ui.selectedDate || todayYMD(),
       expr: '', resultShown: false, osKeyboard: false, installmentMonths: 0,
-      extraTouched: false, amountConfirmed: false, kindMenu: false, instOpen: false
+      extraTouched: false, amountConfirmed: false, kindMenu: false, instOpen: false,
+      repeatDayTouched: false
     };
     openModal(txEntryHtml(opts));
     var form = byId('txEntryForm');
@@ -9098,6 +9100,12 @@
     if (catField) { catField.classList.remove('hide'); }
     var cardField = form.querySelector('.entry-field-card');
     if (cardField) cardField.classList.toggle('hide', kind !== 'expense');
+    var repeatField = byId('entryRepeatField');
+    if (repeatField) repeatField.classList.toggle('hide', kind === 'transfer');
+    var repeatLbl = byId('entryRepeatLbl');
+    if (repeatLbl) repeatLbl.textContent = kind === 'income' ? '매월 반복 수입으로도 등록' : '매월 반복 지출로도 등록';
+    if (kind === 'transfer') { var repChk0 = byId('entryAlsoRecurring'); if (repChk0) repChk0.checked = false; }
+    updateEntryRepeatUi();
     var transferField = form.querySelector('.entry-field-transfer');
     if (transferField) transferField.classList.toggle('hide', kind !== 'transfer');
     var instBtn = byId('entryInstBtn');
@@ -9137,6 +9145,23 @@
     updateEntryCalcUi();
   }
 
+  function entryRepeatDayValue() {
+    var rd = byId('entryRepeatDay');
+    var d = rd ? Math.round(Number(rd.value)) : NaN;
+    if (!isFinite(d) || d < 1) d = 1;
+    if (d > 31) d = 31;
+    return d;
+  }
+  function updateEntryRepeatUi() {
+    var chk = byId('entryAlsoRecurring');
+    var box = byId('entryRepeatDayBox');
+    if (!chk || !box) return;
+    var on = !!chk.checked;
+    box.classList.toggle('hide', !on);
+    var hint = byId('entryRepeatHint');
+    if (hint) hint.textContent = on ? ('매월 ' + entryRepeatDayValue() + '일 반복') : '';
+  }
+
   function setEntryDate(ds) {
     if (!txEntry) return;
     txEntry.date = ds;
@@ -9147,6 +9172,12 @@
     }
     var lbl = byId('entryDateLbl');
     if (lbl) lbl.textContent = ds.replace(/-/g, '/');
+    // 반복일을 아직 직접 고치지 않았으면 거래 날짜의 일(day)을 따라가게 한다
+    var rd = byId('entryRepeatDay');
+    if (rd && !txEntry.repeatDayTouched) {
+      rd.value = Math.min(31, Math.max(1, Math.round(Number(String(ds).slice(8, 10)) || 1)));
+      updateEntryRepeatUi();
+    }
   }
 
   function openTodoSheet() {
@@ -13101,6 +13132,8 @@
         if (txEntry) txEntry.extraTouched = true;
         var ef = el.closest('#txEntryForm');
         if (el.name === 'categoryId' || el.name === 'tags') updateFavActive(ef);
+        if (el.id === 'entryAlsoRecurring') updateEntryRepeatUi();
+        if (el.id === 'entryRepeatDay' && txEntry) { txEntry.repeatDayTouched = true; updateEntryRepeatUi(); }
         return;
       }
       if (el.closest && el.closest('form[data-form="tx"]')) {
@@ -13132,6 +13165,7 @@
       if (el.closest && el.closest('form[data-form="tx"]') && el.name === 'cardName') {
         syncCardNameInput(el.closest('form[data-form="tx"]'));
       }
+      if (el.id === 'entryRepeatDay') { if (txEntry) txEntry.repeatDayTouched = true; updateEntryRepeatUi(); }
       if (el.classList && el.classList.contains('tx-amount-input')) {
         var rawA = normalizeCalcExprInput(el.value);
         var fA = el.closest('form');
