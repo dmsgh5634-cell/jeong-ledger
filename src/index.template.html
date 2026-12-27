@@ -11,11 +11,11 @@
      그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 색을 JS(syncStatusBarColor)로 바꿔 칠한다.
      기본(로딩·로그인)은 순백 #FFFFFF, 앱 히어로 화면에서는 히어로 y=0 색(#2563EB)과 똑같이 맞춘다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=13">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=13">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=13">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=13">
-<link rel="manifest" href="manifest.webmanifest?v=13">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=14">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=14">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=14">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=14">
+<link rel="manifest" href="manifest.webmanifest?v=14">
 <title>정가계부 — 가족·부부와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -2142,6 +2142,48 @@ html.jl-overscroll-hero{background-color:#F3F6FB !important}
   /* 분석 — 넓은 카드에서 분류명이 잘리지 않도록 이름 열 확장 */
   .view-root.v-analysis .an-cat-row{grid-template-columns:22px minmax(84px,160px) minmax(48px,1fr) auto;gap:10px}
   .view-root.v-analysis .an-cat-name{font-size:13px}
+}
+
+/* ============================================================================
+   v14 — 홈 달력 헤더(< 2026.12 > 월 이동 · 투두/메모/검색) · PC 호버 빠른 추가 · 상단 정리
+   - 홈 히어로의 '2026년 12월' 줄을 달력 카드 헤더로 옮겨 히어로를 더 슬림하게(다른 탭은 그대로)
+   - 달력 제목 '달력'·부제목 제거 → 'YYYY.MM' + 좌우 화살표, 오른쪽에 투두·메모·검색 3버튼
+   - PC(≥1024px) 날짜 칸 호버 시 우상단 + 버튼 → 지출/수입/저축 빠른 추가 메뉴
+   - PC 히어로의 설정(더보기) 버튼은 사이드바에 있으므로 숨김(모바일 <1024px 유지)
+   ============================================================================ */
+.hero.hero-home .hero-month-row{display:none}
+.home-cal-card .cal-v5-head{flex-wrap:nowrap;gap:8px;min-width:0}
+.cal-v5-title.cal-month-nav{display:flex;align-items:center;gap:4px;min-width:0;flex:1 1 auto;overflow:hidden}
+.cal-month-arrow{width:28px;height:28px;border-radius:9px;background:#F1F5FB;color:var(--ink-2);font-size:17px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none;border:1px solid transparent;transition:background .15s,color .15s}
+.cal-month-arrow:hover{background:#E7EEF9;color:var(--brand-2)}
+.cal-month-arrow:active{transform:scale(.96)}
+.cal-month-label{padding:2px 4px;border-radius:8px;font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.2;color:#0B1220;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+.cal-month-label:hover{background:#F1F5FB}
+@media (max-width:380px){
+  .home-cal-card .cal-v5-head{gap:6px}
+  .cal-v5-title.cal-month-nav{gap:2px}
+  .cal-month-arrow{width:26px;height:26px;border-radius:8px;font-size:16px}
+  .cal-month-label{font-size:15.5px;padding:2px 2px}
+}
+/* 달력 날짜 칸 래퍼 — 터치/모바일(<1024px)에서는 빠른 추가 버튼을 아예 표시하지 않는다 */
+.cal-cell-wrap{position:relative;display:flex;min-width:0}
+.cal-cell-wrap > .cal-cell{flex:1 1 auto;width:100%;min-width:0}
+.cal-quick-add,.cal-quick-menu{display:none}
+@media (min-width:1024px){
+  .cal-quick-add{display:inline-flex;position:absolute;top:6px;right:6px;z-index:4;width:24px;height:24px;border-radius:8px;background:#2563EB;color:#fff;align-items:center;justify-content:center;box-shadow:0 4px 10px -3px rgba(37,99,235,.55);opacity:0;transform:scale(.86);transition:opacity .14s ease,transform .14s ease,background .14s;pointer-events:none}
+  .cal-quick-add svg{width:14px;height:14px;display:block}
+  .cal-quick-add:hover{background:#1D4ED8}
+  .cal-cell-wrap:hover .cal-quick-add,.cal-cell-wrap:focus-within .cal-quick-add,.cal-cell-wrap.quick-open .cal-quick-add{opacity:1;transform:none;pointer-events:auto}
+  .cal-cell-wrap:hover > .cal-cell{background:var(--surface-3)}
+  .cal-cell-wrap.quick-open .cal-quick-menu{display:flex;position:absolute;top:30px;right:6px;z-index:12;flex-direction:column;gap:2px;min-width:64px;padding:4px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 12px 26px -8px rgba(15,23,42,.28)}
+  .cal-quick-menu button{padding:4px 7px;border-radius:8px;font-size:12px;font-weight:800;line-height:1.15;text-align:center;white-space:nowrap;color:var(--ink)}
+  .cal-quick-menu button[data-kind="expense"]{color:#DC2626}
+  .cal-quick-menu button[data-kind="income"]{color:#2563EB}
+  .cal-quick-menu button[data-kind="transfer"]{color:#0E8F7E}
+  .cal-quick-menu button[data-kind="expense"]:hover,.cal-quick-menu button[data-kind="expense"]:focus-visible{background:#FEE2E2}
+  .cal-quick-menu button[data-kind="income"]:hover,.cal-quick-menu button[data-kind="income"]:focus-visible{background:#DBEAFE}
+  .cal-quick-menu button[data-kind="transfer"]:hover,.cal-quick-menu button[data-kind="transfer"]:focus-visible{background:#CCFBF1}
+  .hero-tools #heroMoreBtn{display:none}
 }
 
 </style>

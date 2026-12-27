@@ -2771,13 +2771,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=11" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=14" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=11" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=14" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -3258,7 +3258,8 @@
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
     more: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     bell: '<path d="M6.2 16.5h11.6l-1.5-2.3v-4.4a4.3 4.3 0 0 0-8.6 0v4.4z"/><path d="M10.2 19.2a1.9 1.9 0 0 0 3.6 0"/><path d="M12 5.2V3.9"/>',
-    book: '<path d="M5 3.8h9.5a3 3 0 0 1 3 3V20a3 3 0 0 0-3-3H5z"/><path d="M5 3.8a2 2 0 0 0-2 2V17a2 2 0 0 1 2-2h11.5"/>'
+    // v14 — Mark B 장부(노트) 아이콘: 반듯한 둥근 표지 + 가로 구분선 + 페이지 가로줄 2개 (겹치는 아래 곡선 제거)
+    book: '<path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 6 4.5Z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4.5 16h15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 19.8h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/><line x1="8.5" y1="9" x2="15.5" y2="9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="8.5" y1="12.4" x2="13.5" y2="12.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
   };
   function svgIcon(name) {
     return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (UI_ICONS[name] || '') + '</svg>';
@@ -3287,7 +3288,6 @@
     h += '<div class="side-divider" role="separator" aria-hidden="true"></div>';
     h += '<div class="side-group side-util-group" aria-label="보조 도구">';
     h += '<button type="button" class="side-item side-util' + (ui.view === 'daily' ? ' active' : '') + '" data-action="nav" data-view="daily"><span class="ic">' + svgIcon('list') + '</span><span>전체 내역 · 목록</span></button>';
-    h += '<button type="button" class="side-item side-util' + (ui.view === 'calendar' ? ' active' : '') + '" data-action="side-todo-memo"><span class="ic">' + svgIcon('todo') + '</span><span>TODO · 메모</span></button>';
     h += '<button type="button" class="side-item side-util' + (ui.view === 'search' ? ' active' : '') + '" data-action="nav" data-view="search"><span class="ic">' + svgIcon('search') + '</span><span>검색</span></button>';
     h += '<button type="button" class="side-item side-util' + ((ui.view === 'settings' && !ui.settingsTab) ? ' active' : '') + '" data-action="nav" data-view="settings"><span class="ic">' + svgIcon('settings') + '</span><span>설정</span></button>';
     h += '<button type="button" class="side-item side-util' + ((ui.view === 'settings' && ui.settingsTab === 'household') ? ' active' : '') + '" data-action="side-settings" data-tab="household"><span class="ic">' + svgIcon('users') + '</span><span>가계부 · 멤버 관리</span></button>';
@@ -3347,7 +3347,7 @@
     var books = switchBookList();
     var h = '';
     if (HERO_MONTH_VIEWS.indexOf(v) >= 0) {
-      h += '<div class="hero" id="heroHeader"><div class="hero-inner">' +
+      h += '<div class="hero' + (v === 'home' ? ' hero-home' : '') + '" id="heroHeader"><div class="hero-inner">' +
         '<div class="hero-top">' +
           '<div class="hero-brand" style="min-width:0"><span class="hero-logo">' + svgIcon('book') + '</span><span class="hero-name">' + esc(store.settings.householdName || APP_NAME) + '</span>' +
           '<span class="hero-updated" id="heroUpdated">' + esc(heroTimeLabel()) + '</span></div>' +
@@ -3588,6 +3588,12 @@
     ui.dailyDate = ui.selectedDate;
     renderApp();
     triggerAutoPostRecurring(mk, 'month');
+  }
+
+  // v14 — 달력 날짜 칸 호버 빠른 추가 메뉴 닫기
+  function closeCalQuickMenus() {
+    var opens = document.querySelectorAll('.cal-cell-wrap.quick-open');
+    for (var i = 0; i < opens.length; i++) opens[i].classList.remove('quick-open');
   }
 
   function moveDayTxn(id, dir, ds) {
@@ -3933,8 +3939,19 @@
       if (exp > 0) { var expTxt = fmtShort(exp); amts += '<span class="cal-amt exp' + (expTxt.length >= 7 ? ' long' : '') + '">' + expTxt + '</span>'; }
       // 저축(상조·청약·적금)은 지출(빨강)과 다른 저축 전용 색(.sav)으로 표기한다.
       if (sav > 0) { var savTxt = fmtShort(sav); amts += '<span class="cal-amt sav' + (savTxt.length >= 7 ? ' long' : '') + '">' + savTxt + '</span>'; }
-      grid += '<button type="button" class="' + cls + '" data-action="cal-day" data-date="' + ds + '" data-dow="' + dowNum + '" data-income="' + inc + '" data-expense="' + exp + '" data-savings="' + sav + '" title="' + ds + '">' +
-        '<span class="cal-day">' + dayNum + '</span>' + amts + calCellItemsHtml(list) + '</button>';
+      // v14 — 날짜 칸을 래퍼로 감싸 데스크탑(≥1024px) 호버 시 우상단 빠른 추가(+) 버튼·지출/수입/저축 메뉴를 띄운다.
+      //       + 버튼은 칸 버튼의 형제라 클릭해도 cal-day(날짜 선택)가 발동하지 않는다.
+      grid += '<div class="cal-cell-wrap" data-wrap-date="' + ds + '">' +
+        '<button type="button" class="' + cls + '" data-action="cal-day" data-date="' + ds + '" data-dow="' + dowNum + '" data-income="' + inc + '" data-expense="' + exp + '" data-savings="' + sav + '" title="' + ds + '">' +
+          '<span class="cal-day">' + dayNum + '</span>' + amts + calCellItemsHtml(list) + '</button>' +
+        '<button type="button" class="cal-quick-add" data-action="cal-quick-add" data-date="' + ds + '" tabindex="-1" aria-label="' + esc(dateLabelKo(ds)) + ' 내역 추가" aria-haspopup="menu" title="이 날 내역 추가">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>' +
+        '<div class="cal-quick-menu" role="menu" aria-label="' + esc(dateLabelKo(ds)) + ' 내역 종류">' +
+          '<button type="button" role="menuitem" data-action="cal-quick-kind" data-date="' + ds + '" data-kind="expense">지출</button>' +
+          '<button type="button" role="menuitem" data-action="cal-quick-kind" data-date="' + ds + '" data-kind="income">수입</button>' +
+          '<button type="button" role="menuitem" data-action="cal-quick-kind" data-date="' + ds + '" data-kind="transfer">저축</button>' +
+        '</div>' +
+      '</div>';
       if ((idx + 1) % 7 === 0) {
         var wkDays = cells.slice(idx - 6, idx + 1);
         var wkInc = 0, wkExp = 0, wkSav = 0;
@@ -3978,13 +3995,21 @@
   function calendarCardHtml(opt) {
     opt = opt || {};
     var m = buildCalendarModel();
+    // v14 — 달력 카드 헤더: 제목 '달력'·부제목 대신 'YYYY.MM' 월 이동(< 2026.12 >) · 오른쪽 투두·메모·검색
+    var ym = String(m.mk).slice(0, 4) + '.' + String(m.mk).slice(5, 7);
     var head = opt.home
-      ? '<div class="v-card-head cal-v5-head"><span class="v-ic">' + svgIcon('cal') + '</span><div class="cal-v5-title" style="min-width:0;flex:1"><h3>달력</h3><p class="v-sub cal-v5-sub">좌우로 밀면 달 이동 · 날짜를 누르면 아래에 내역</p></div>' +
+      ? '<div class="v-card-head cal-v5-head">' +
+          '<div class="cal-v5-title cal-month-nav" role="group" aria-label="달 이동">' +
+            '<button type="button" class="cal-month-arrow" id="homeMonthPrev" data-action="month-prev" aria-label="이전 달" title="이전 달">‹</button>' +
+            '<button type="button" class="cal-month-label" id="homeMonthLabel" data-action="month-today" title="이번 달로 이동">' + esc(ym) + '</button>' +
+            '<button type="button" class="cal-month-arrow" id="homeMonthNext" data-action="month-next" aria-label="다음 달" title="다음 달">›</button>' +
+          '</div>' +
           '<div class="cal-head-tools" role="group" aria-label="달력 도구">' +
+            '<button type="button" class="cal-tool-btn" id="homeTodoBtn" data-action="quick-todo" aria-label="할 일" title="할 일">' + svgIcon('todo') + '</button>' +
             '<button type="button" class="cal-tool-btn" id="homeMemoBtn" data-action="quick-memo" aria-label="공유 메모" title="공유 메모">' + svgIcon('memo') + '</button>' +
             '<button type="button" class="cal-tool-btn" id="homeSearchBtn" data-action="nav" data-view="search" aria-label="검색" title="검색">' + svgIcon('search') + '</button>' +
           '</div></div>'
-      : '<div class="cal-pc-head"><div class="cal-pc-title">' + esc(m.monthFull) + '</div><div class="cal-pc-sub">날짜를 클릭하면 오른쪽에 그 날의 상세 내역이 열립니다</div></div>';
+      : '<div class="cal-pc-head"><div class="cal-pc-title">' + esc(ym) + '</div></div>';
     var cls = opt.home ? 'v-card home-cal-card' : 'card cal-card';
     var idAttr = opt.home ? ' id="homeCalCard"' : '';
     return '<div class="' + cls + '"' + idAttr + ' data-swipe="cal">' + head +
@@ -7118,7 +7143,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=11', badge: 'icons/icon-192.png?v=11',
+      body: body, icon: 'icons/icon-192.png?v=14', badge: 'icons/icon-192.png?v=14',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -11540,6 +11565,21 @@
       case 'month-next': setMonth(addMonths(ui.month, 1)); break;
       case 'month-today': ui.month = monthKeyOf(new Date()); ui.selectedDate = todayYMD(); ui.dailyDate = todayYMD(); ui.dayEdit = false; ui.anCat = ''; ui.savingPlan = null; renderApp(); break;
 
+      case 'cal-quick-add': {
+        var qWrap = el.closest ? el.closest('.cal-cell-wrap') : null;
+        if (!qWrap) break;
+        var qWasOpen = qWrap.classList.contains('quick-open');
+        closeCalQuickMenus();
+        if (!qWasOpen) qWrap.classList.add('quick-open');
+        break;
+      }
+      case 'cal-quick-kind': {
+        var qDate = el.dataset.date || '';
+        var qKind = el.dataset.kind || 'expense';
+        closeCalQuickMenus();
+        if (qDate) openTxnEntry({ date: qDate, kind: qKind, bookId: ui.bookId });
+        break;
+      }
       case 'cal-day': {
         if (Date.now() < calSwipeGuardUntil) break;
         var date = el.dataset.date;
@@ -13054,6 +13094,8 @@
         if (tEl.closest('#recForm')) openRecCalc(); else openTxEditCalc();
         return;
       }
+      // v14 — 달력 빠른 추가 메뉴 바깥을 누르면 닫기
+      if (!tEl || !tEl.closest || !tEl.closest('.cal-cell-wrap.quick-open')) closeCalQuickMenus();
       var el = ev.target.closest ? ev.target.closest('[data-action]') : null;
       if (!el) return;
       var action = el.getAttribute('data-action');
@@ -13206,6 +13248,7 @@
 
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') {
+        closeCalQuickMenus();
         if (byId('txPickerBackdrop')) closeTxPicker();
         else if (byId('modalRoot').innerHTML) userCloseModal();
       }

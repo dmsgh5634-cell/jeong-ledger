@@ -1,17 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="정가계부">
-  <defs>
-    <clipPath id="jlWhitePill">
-      <rect x="-98.5" y="-56" width="197" height="112" rx="56" transform="translate(219.25 231.75) rotate(-37.65)"/>
-    </clipPath>
-  </defs>
-  <rect width="512" height="512" rx="120" fill="#1e3655"/>
-  <rect x="6" y="6" width="500" height="500" rx="115" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4"/>
-  <!-- 흰색 알약 (왼쪽 위) -->
-  <rect x="-98.5" y="-56" width="197" height="112" rx="56" transform="translate(219.25 231.75) rotate(-37.65)" fill="#ffffff"/>
-  <!-- 세이지 에메랄드 알약 (오른쪽 아래) -->
-  <rect x="-98.5" y="-56" width="197" height="112" rx="56" transform="translate(292.25 279.75) rotate(-37.65)" fill="#0e8f7e"/>
-  <!-- 두 알약이 겹치는 렌즈 -->
-  <g clip-path="url(#jlWhitePill)">
-    <rect x="-98.5" y="-56" width="197" height="112" rx="56" transform="translate(292.25 279.75) rotate(-37.65)" fill="#77c1b4"/>
+  <!-- Mark B — 반듯한 책 + 가로줄 2개 (v14) -->
+  <rect width="512" height="512" rx="112" fill="#2563EB"/>
+  <g transform="translate(256 256) scale(13.3333) translate(-12 -12.25)" fill="none">
+    <path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 6 4.5Z" stroke="#FFFFFF" stroke-width="2" fill="none"/>
+    <path d="M4.5 16h15" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M8.5 19.8h7" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+    <line x1="8.5" y1="9" x2="15.5" y2="9" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="8.5" y1="12.4" x2="13.5" y2="12.4" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
   </g>
 </svg>
