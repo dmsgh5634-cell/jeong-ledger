@@ -1,5 +1,5 @@
 /* =============================================================================
- * 가족·룸메와 함께 쓰는 가계부 — 단일 HTML 앱 (데모 localStorage 모드 + Supabase 실제 DB 연동)
+ * 가족·부부와 함께 쓰는 가계부 — 단일 HTML 앱 (데모 localStorage 모드 + Supabase 실제 DB 연동)
  * -----------------------------------------------------------------------------
  * - 데모 모드: 모든 데이터를 localStorage 에 저장 (Supabase DB에는 아무것도 쓰지 않음)
  * - Supabase 모드: Auth 이메일+비밀번호 로그인 후 ledger_* 테이블을 REST 로 읽고 쓰며,
@@ -2748,12 +2748,29 @@
   // ===========================================================================
   // 5. 로그인 화면 (Supabase 실제 DB 로그인 + 분리된 데모 샌드박스)
   // ===========================================================================
-  function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=4" alt="정가계부" width="64" height="64">';
+  // 상단 상태바 색 — iOS 26+ 홈 화면 웹앱이 색 확장(#iosTopStrip)으로 읽는 색과 <meta name="theme-color">를 함께 맞춘다.
+  // 로딩·로그인·온보딩·웹 접속 코드(흰 배경)는 #FFFFFF, 앱 히어로 화면은 히어로 y=0 색(#2563EB)과 똑같이.
+  var STATUS_BAR_WHITE = '#FFFFFF';
+  var HERO_TOP_COLOR = '#2563EB';
+  function syncStatusBarColor(hex) {
+    var c = String(hex || STATUS_BAR_WHITE).toUpperCase();
+    var strip = byId('iosTopStrip');
+    if (strip) strip.style.backgroundColor = c;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', c);
   }
+  function loginLogoHtml() {
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=10" alt="정가계부" width="64" height="64">';
+  }
+  // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
-    return '<div class="login-wrap"><div class="login-card">' + loginLogoHtml() +
-      '<h1>정가계부</h1><p class="login-loading">불러오는 중…</p></div></div>';
+    syncStatusBarColor(STATUS_BAR_WHITE);
+    return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=10" alt="" width="84" height="84">' +
+      '<div class="splash-title">정가계부</div>' +
+      '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
+      '<div class="splash-spinner" aria-hidden="true"></div>' +
+      '</div>';
   }
   function captureSupaCfgInputs() {
     var urlEl = byId('suUrl'), keyEl = byId('suKey');
@@ -2929,6 +2946,7 @@
   }
   function showOnboarding(notice) {
     ui.screen = 'onboarding';
+    syncStatusBarColor(STATUS_BAR_WHITE);
     if (!ui.onboardTab) ui.onboardTab = 'create';
     byId('loginRoot').hidden = true; byId('loginRoot').innerHTML = '';
     byId('appRoot').hidden = true;
@@ -3002,6 +3020,7 @@
   }
 
   function renderLogin() {
+    syncStatusBarColor(STATUS_BAR_WHITE);
     var root = byId('loginRoot');
     var cfg = loadSupaCfg();
     var saved = loadSession();
@@ -3012,7 +3031,7 @@
       '<div class="login-wrap"><div class="login-card login-card-brand">' +
         loginLogoHtml() +
         '<h1>정가계부</h1>' +
-        '<p class="login-tagline">가족·룸메와 함께 쓰는 가계부</p>' +
+        '<p class="login-tagline">가족·부부와 함께 쓰는 가계부</p>' +
         '<div class="login-alerts">' +
           (SYNC_STATE.loginNotice ? '<div class="alert warn mb12">' + esc(SYNC_STATE.loginNotice) + '</div>' : '') +
           (hasSavedTokens
@@ -3259,7 +3278,7 @@
 
   function renderSidebar() {
     var h = '';
-    h += '<div class="side-brand"><div class="logo">' + svgIcon('book') + '</div><div class="side-brand-txt"><div class="name">' + esc(store.settings.householdName || APP_NAME) + '</div><div class="sub">가족·룸메와 함께 쓰는 가계부</div></div></div>';
+    h += '<div class="side-brand"><div class="logo">' + svgIcon('book') + '</div><div class="side-brand-txt"><div class="name">' + esc(store.settings.householdName || APP_NAME) + '</div><div class="sub">가족·부부와 함께 쓰는 가계부</div></div></div>';
     // 데스크탑 사이드 가계부 전환 탭 — 통합 · 공용 · 고정 · 나 · 상대
     h += '<div class="side-books" role="tablist" aria-label="가계부 전환">';
     switchBookList().forEach(function (b) {
@@ -5957,7 +5976,7 @@
         '<span class="invite-code" id="inviteCodeText">' + esc(hh.inviteCode || '------') + '</span>' +
         '<button type="button" class="btn primary sm" data-action="copy-invite">복사</button>' +
       '</div>' +
-      '<p class="note mt8">이 6자리 코드를 가족·룸메에게 보내면 같은 가계부에 참여할 수 있어요. 한 가구에 최대 10명까지 함께 쓸 수 있습니다.</p>' +
+      '<p class="note mt8">이 6자리 코드를 가족·부부에게 보내면 같은 가계부에 참여할 수 있어요. 한 가구에 최대 10명까지 함께 쓸 수 있습니다.</p>' +
       (isSoloHousehold() ? '<p class="note mt4">지금은 혼자 쓰고 있어서 화면에 <b>통합 · 고정 · 나</b> 가계부만 보여요. 누군가 이 코드로 참여하면 <b>공용 · 상대</b> 가계부가 바로 함께 나타나요.</p>' : '') +
     '</div>' +
     '<div class="card">' +
@@ -6091,6 +6110,7 @@
   }
   function showWebGate() {
     ui.screen = 'webgate';
+    syncStatusBarColor(STATUS_BAR_WHITE);
     hideOnboarding();
     byId('appRoot').hidden = true;
     var root = byId('loginRoot');
@@ -7115,7 +7135,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=4', badge: 'icons/icon-192.png?v=4',
+      body: body, icon: 'icons/icon-192.png?v=10', badge: 'icons/icon-192.png?v=10',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -7929,6 +7949,8 @@
     txnNotifyMarkKnownQuietly(); // 로컬에서 직접 추가·수정한 내역은 알림 없이 '이미 봄'으로 기록
     renderSidebar();
     renderTopbar();
+    // 상태바 색 — 앱 히어로 헤더(y=0 단색 #2563EB)와 똑같이 맞춰 이음새를 없앤다
+    syncStatusBarColor(document.querySelector('#topbar .hero') ? HERO_TOP_COLOR : STATUS_BAR_WHITE);
     renderBottomNav();
     renderSummary();
     renderView();
@@ -13632,6 +13654,7 @@
   // 23. 부팅
   // ===========================================================================
   function boot() {
+    syncStatusBarColor(STATUS_BAR_WHITE);
     bindEvents();
     initPullToRefresh();
     var cb = parseAuthCallback();

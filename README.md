@@ -1,6 +1,6 @@
 # 정가계부 (jeong-ledger)
 
-가족·룸메·친구가 **초대 코드 하나로** 함께 쓰는 무료 베타 가계부 웹앱(PWA).
+가족·부부·친구가 **초대 코드 하나로** 함께 쓰는 무료 베타 가계부 웹앱(PWA).
 정적 사이트(GitHub Pages) + Supabase(Auth · PostgreSQL · RLS · Realtime)로 동작하며, 빌드 도구 없이 단일 `index.html` 로 배포된다.
 
 - 라이브: https://dmsgh5634-cell.github.io/jeong-ledger/
