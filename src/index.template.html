@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#2563EB">
 <meta name="description" content="정가계부 — 가족·룸메와 함께 쓰는 무료 멀티유저 실시간 동기화 가계부 (Supabase)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=5">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=5">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=5">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=5">
-<link rel="manifest" href="manifest.webmanifest?v=5">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=6">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=6">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=6">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=6">
+<link rel="manifest" href="manifest.webmanifest?v=6">
 <title>정가계부 — 가족·룸메와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -1833,6 +1833,137 @@ a{color:var(--brand)}
   .hero{padding-left:14px;padding-right:14px}
   .hero-month-label{font-size:20px}
   .hero-art svg{width:68px;height:50px}
+}
+
+/* ============================================================================
+   v6 — 피드백 7건+ 추가분: iOS 상태바 세이프에어리어 · 슬림 히어로 · 홈 달력 ·
+   트리맵 겹침 제거 · 분석 단색 막대 · 복지카드 잔여 게이지 · 카드별 사용량
+   ============================================================================ */
+:root{--safe-top:env(safe-area-inset-top, 0px);--safe-bottom:env(safe-area-inset-bottom, 0px)}
+html{background-color:#F3F6FB}
+.hero{padding:calc(14px + var(--safe-top, env(safe-area-inset-top, 0px))) 14px 20px !important;border-radius:0 0 24px 24px !important;-webkit-backdrop-filter:none;backdrop-filter:none;filter:none}
+@media (min-width:1024px){ .hero{padding:calc(14px + var(--safe-top, env(safe-area-inset-top, 0px))) 28px 22px !important;border-radius:0 0 26px 26px !important} }
+.hero.compact{padding-bottom:14px !important}
+.hero-top{align-items:center;gap:8px}
+.hero-brand{gap:8px;min-width:0}
+.hero-logo{width:28px;height:28px;border-radius:9px}
+.hero-logo svg{width:16px;height:16px}
+.hero-name{font-size:15.5px;line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hero-updated{display:inline-block;font-size:10.5px;font-weight:600;line-height:1.2;margin:0 0 0 6px;padding:0;color:rgba(255,255,255,.75);vertical-align:1px;flex:none}
+.hero-tools{gap:6px}
+.hero-btn,.hero .notif-btn{width:32px;height:32px;border-radius:10px}
+.hero-btn svg,.hero .notif-btn .ic svg{width:17px;height:17px}
+.hero-month-row{margin-top:4px}
+.hero-month-nav{gap:6px}
+.hero-arrow{width:28px;height:28px;border-radius:9px;font-size:17px}
+.hero-month-label{font-size:18px;padding:1px 4px;line-height:1.2}
+.hero-art{display:none}
+@media (min-width:1024px){ .hero-art{display:flex} .hero-art svg{width:60px;height:44px} }
+.hero-books{margin-top:6px;padding:1px 2px 2px;gap:6px}
+.hero-book{padding:5px 11px;font-size:11.5px;line-height:1.15;gap:5px}
+.hero-book .dot{width:6px;height:6px}
+.hero.compact .hero-compact-title{font-size:17px}
+.hero.compact .hero-back{width:32px;height:32px;border-radius:10px;font-size:18px}
+.hero.compact .hero-compact-sub{margin-top:0}
+.summary-wrap{margin-top:-20px}
+.home-hero-card{margin-top:-20px;padding:28px 16px 16px}
+@media (min-width:1024px){
+  .summary-wrap{margin-top:-20px}
+  .home-hero-card{margin-top:-20px}
+  .home-grid{display:block}
+  .home-grid .home-hero-card{grid-column:auto;margin-top:-20px}
+  .home-grid .v-card{margin-top:14px}
+}
+
+/* ---------- 홈: 달력 카드 + 선택 날짜 패널 ---------- */
+.home-cal-card{padding:16px 12px 12px !important;margin-top:14px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.home-cal-card .cal-v5-head{margin-bottom:10px;align-items:center}
+.home-cal-card .cal-pc-head{display:none !important}
+.home-cal-card .cal-grid{margin-top:2px}
+.home-cal-day{margin-top:10px !important;padding:12px 14px 8px;border-radius:20px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cal-card{touch-action:pan-y}
+.cal-swipe-hint{display:none}
+
+/* ---------- 어디에 썼나 트리맵: 흐름 배치 + 크기별 축약(겹침 0) ---------- */
+.tmap-tile{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:4px;padding:8px 9px;line-height:1.15}
+.tmap-emoji{position:static;display:block;flex:none;font-size:20px;line-height:1.05}
+.tmap-info{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;max-width:100%;line-height:1.2;flex:none}
+.tmap-name{display:block;font-size:13px;font-weight:800;letter-spacing:-.01em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tmap-amt{display:block;font-size:12px;font-weight:700;line-height:1.25;opacity:.95;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tmap-pct{display:block;font-size:11px;font-weight:600;line-height:1.25;opacity:.82;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tmap-tile.no-emoji .tmap-emoji{display:none}
+.tmap-tile.no-amt .tmap-amt{display:none}
+.tmap-tile.no-pct .tmap-pct{display:none}
+.tmap-tile.fit-m{padding:6px 7px;gap:2px;justify-content:center}
+.tmap-tile.fit-m .tmap-emoji{font-size:15px}
+.tmap-tile.fit-m .tmap-name{font-size:11.5px}
+.tmap-tile.fit-m .tmap-amt{font-size:10.5px}
+.tmap-tile.fit-m .tmap-pct{display:none}
+.tmap-tile.fit-s{padding:5px 6px;gap:1px;justify-content:center}
+.tmap-tile.fit-s .tmap-emoji{display:none}
+.tmap-tile.fit-s .tmap-name{font-size:10.5px;line-height:1.2}
+.tmap-tile.fit-s .tmap-amt{font-size:9.5px;line-height:1.15}
+.tmap-tile.fit-s .tmap-pct{display:none}
+.tmap-tile.fit-xs{padding:3px 4px;gap:0;justify-content:center;align-items:center;text-align:center}
+.tmap-tile.fit-xs .tmap-emoji{display:none}
+.tmap-tile.fit-xs .tmap-info{align-items:center}
+.tmap-tile.fit-xs .tmap-name{font-size:9.5px;line-height:1.1;text-align:center}
+.tmap-tile.fit-xs .tmap-amt,.tmap-tile.fit-xs .tmap-pct{display:none}
+.tmap-tile.only-emoji .tmap-info{display:none}
+.tmap-tile.only-emoji .tmap-emoji{display:block;font-size:14px}
+.tmap-tile.empty-tile .tmap-emoji,.tmap-tile.empty-tile .tmap-info{display:none}
+
+/* ---------- 분석: 단색 파랑 막대 ---------- */
+.an-bar{display:block;height:100%;border-radius:999px;overflow:hidden;min-width:4px;background:#2563EB}
+.an-legend{display:none}
+
+/* ---------- 절약: 복지카드 잔여 게이지(남은 양) + 카드별 사용량 ---------- */
+.sv-gauge span{min-width:0}
+.sv-gauge span.has-remain{min-width:2px}
+.sv-gauge.mid span{background:linear-gradient(90deg,#FBBF24,#F59E0B)}
+.sv-gauge.low span,.sv-gauge.over span{background:linear-gradient(90deg,#F87171,#EF4444)}
+.sv-cu-list{display:flex;flex-direction:column;gap:8px}
+.sv-cu-row{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;padding:11px 12px;border-radius:14px;background:#F5F8FC;border:0;min-width:0}
+.sv-cu-row:hover{background:#EDF3FC}
+.sv-cu-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.sv-cu-name{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#0B1220;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-cu-name .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.sv-cu-meta{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-cu-right{display:flex;align-items:center;gap:6px;flex:none}
+.sv-cu-amt{font-size:13.5px;font-weight:800;color:#0B1220;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sv-cu-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:#DCFCE7;color:#15803D;font-size:10.5px;font-weight:800;white-space:nowrap}
+.sv-cu-bar{display:block;height:8px;border-radius:999px;background:#E3EAF5;overflow:hidden}
+.sv-cu-bar span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3B82F6,#2563EB);min-width:0}
+.sv-cu-bar span.has-spend{min-width:2px}
+.sv-cu-bar.hit span{background:linear-gradient(90deg,#34D399,#10B981)}
+.sv-cu-sub{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:600;color:var(--muted);min-width:0}
+.sv-cu-more{display:block;width:100%;margin-top:4px;padding:9px 10px;border-radius:12px;background:#F5F8FC;color:#1E40AF;font-size:12px;font-weight:800;text-align:center}
+
+/* ---------- v6: 요약 탭 · 홈 요약 스트립 · 분석 월별 막대 ---------- */
+.view-root.v-overview{max-width:1000px;margin:0 auto;width:100%;padding-top:0 !important}
+@media (min-width:1024px){ .view-root.v-overview{padding-top:0 !important} }
+.home-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:#fff;border-radius:16px;box-shadow:0 8px 22px rgba(15,23,42,.08);padding:28px 12px 10px;margin-top:-20px;position:relative;z-index:4}
+.hs-item{display:flex;flex-direction:column;gap:1px;min-width:0}
+.hs-l{font-size:10px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.hs-v{font-size:13px;font-weight:800;color:#0B1220;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.hs-v.inc{color:#2563EB}.hs-v.exp{color:#E5484D}.hs-v.sav{color:#0E8F7E}
+.mbars{display:flex;align-items:stretch;gap:4px;height:188px;padding:4px 0 0}
+.mbar-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;border-radius:10px;padding:2px 0}
+.mbar-col:hover{background:#F1F5FB}
+.mbar-area{height:150px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-height:0}
+.mbar-val{font-size:10px;font-weight:800;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.1}
+.mbar-fill{display:block;width:100%;max-width:26px;border-radius:6px 6px 0 0;background:#93C5FD}
+.mbar-col.current .mbar-fill{background:#1D4ED8}
+.mbar-col.current .mbar-val{color:#1E40AF}
+.mbar-lbl{font-size:11px;font-weight:800;color:var(--ink-2);white-space:nowrap}
+.mbar-col.current .mbar-lbl{color:#1E40AF}
+@media (max-width:360px){
+  .hero-tools{gap:4px}
+  .hero-btn,.hero .notif-btn{width:29px;height:29px;border-radius:9px}
+  .hero-btn svg,.hero .notif-btn .ic svg{width:15px;height:15px}
+  .hero-name{font-size:14.5px}
+  .hero-updated{font-size:9.5px;margin-left:4px}
+  .hs-v{font-size:12px}
 }
 
 </style>
