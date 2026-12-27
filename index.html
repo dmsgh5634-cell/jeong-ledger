@@ -11,11 +11,11 @@
      그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 색을 JS(syncStatusBarColor)로 바꿔 칠한다.
      기본(로딩·로그인)은 순백 #FFFFFF, 앱 히어로 화면에서는 히어로 y=0 색(#2563EB)과 똑같이 맞춘다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=12">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=12">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=12">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=12">
-<link rel="manifest" href="manifest.webmanifest?v=12">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=13">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=13">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=13">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=13">
+<link rel="manifest" href="manifest.webmanifest?v=13">
 <title>정가계부 — 가족·부부와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -2109,6 +2109,39 @@ html.jl-overscroll-hero{background-color:#F3F6FB !important}
   .view-root.v-usage > .v-card:only-of-type{grid-column:1/-1}
   /* 절약: 맨 아래 안내 문구 전체 폭 */
   .view-root.v-savings > .note{grid-column:1/-1;margin:0 !important}
+}
+
+/* ============================================================================
+   v13 — PC(≥1024px) 전체 화면 폭 확장: 상단 히어로 · 요약 바 · 5개 탭 뷰를 max-width 1600px로
+   - v12까지는 뷰 루트가 1000px(히어로 내부 1180px)에 묶여 넓은 모니터(1440·1920)에서 좌우 여백이
+     크고 카드·트리맵·달력이 작았다. PC에서만 1600px(좌우 패딩 28px → 콘텐츠 1544px)로 넓힌다.
+   - 히어로(.hero-inner 1544px = 1600 - 28×2)와 요약 바(.summary-wrap 1600px)가 카드와
+     좌우 가장자리가 정확히 맞도록 같은 폭·같은 패딩을 쓴다.
+   - 모바일(<1024px)은 이 블록 밖이라 기존 그대로.
+   ============================================================================ */
+@media (min-width:1024px){
+  .view-root,
+  .view-root.v-home,
+  .view-root.v-overview,
+  .view-root.v-analysis,
+  .view-root.v-usage,
+  .view-root.v-savings,
+  .view-root.v-calendar,
+  .view-root.v-daily{
+    max-width:1600px;
+    width:100%;
+    margin-left:auto;
+    margin-right:auto;
+  }
+  .hero-inner{max-width:1544px}
+  .summary-wrap{max-width:1600px;width:100%;margin-left:auto;margin-right:auto}
+
+  /* 요약 — '어디에 썼나' 트리맵을 넓은 화면에서 더 크게 */
+  .view-root.v-overview #whereSpentCard .tmap{min-height:460px}
+
+  /* 분석 — 넓은 카드에서 분류명이 잘리지 않도록 이름 열 확장 */
+  .view-root.v-analysis .an-cat-row{grid-template-columns:22px minmax(84px,160px) minmax(48px,1fr) auto;gap:10px}
+  .view-root.v-analysis .an-cat-name{font-size:13px}
 }
 
 </style>
