@@ -2752,21 +2752,32 @@
   // 로딩·로그인·온보딩·웹 접속 코드(흰 배경)는 #FFFFFF, 앱 히어로 화면은 히어로 y=0 색(#2563EB)과 똑같이.
   var STATUS_BAR_WHITE = '#FFFFFF';
   var HERO_TOP_COLOR = '#2563EB';
+  var OVERSCROLL_CANVAS = '#F3F6FB';
   function syncStatusBarColor(hex) {
     var c = String(hex || STATUS_BAR_WHITE).toUpperCase();
     var strip = byId('iosTopStrip');
     if (strip) strip.style.backgroundColor = c;
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', c);
+    // v11 — iOS 당겨서 오버스크롤(고무줄) 바탕색.
+    //  · 히어로 화면(#2563EB): html 캔버스는 아래쪽 오버스크롤용 캔버스(#F3F6FB), 위쪽 빈틈은 .hero::before 파랑 캡(#2563EB)이 덮는다.
+    //  · 로딩·로그인·온보딩·웹 게이트(#FFFFFF): 위아래 오버스크롤 모두 순백 #FFFFFF.
+    var root = document.documentElement;
+    if (root) {
+      var heroView = c === HERO_TOP_COLOR;
+      if (root.classList) root.classList.toggle('jl-overscroll-hero', heroView);
+      root.style.setProperty('background-color', heroView ? OVERSCROLL_CANVAS : STATUS_BAR_WHITE, 'important');
+      root.style.setProperty('background-image', 'none', 'important');
+    }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=10" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=11" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=10" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=11" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -7135,7 +7146,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=10', badge: 'icons/icon-192.png?v=10',
+      body: body, icon: 'icons/icon-192.png?v=11', badge: 'icons/icon-192.png?v=11',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
