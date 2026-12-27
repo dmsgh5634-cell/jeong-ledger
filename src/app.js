@@ -7740,7 +7740,7 @@
           var meta = [c.issuer || '', c.last4 ? '····' + c.last4 : ''].filter(Boolean).join(' · ');
           var subLeft = target > 0 ? ('실적 목표 ' + fmtWon(target) + ' · ' + pct + '%' + (it.diffRange ? ' (실적기간 ' + it.pr.from.slice(5) + '~' + it.pr.to.slice(5) + ')' : '')) : '이번 달 사용';
           var subRight = target > 0 ? (hit ? '+' + fmtWon(basis - target) + ' 초과' : '남은 목표 ' + fmtWon(target - basis)) : Math.round(cuMax > 0 ? used / cuMax * 100 : 0) + '%';
-          h += '<button type="button" class="sv-cu-row" data-action="nav" data-view="cards" data-card-id="' + esc(c.id) + '" data-used="' + used + '" data-perf-used="' + basis + '" data-target="' + target + '" aria-label="' + esc(c.name + ' ' + fmtWon(used) + ' · 카드 관리로 이동') + '">' +
+          h += '<button type="button" class="sv-cu-row" data-action="card-tab-drill" data-card-id="' + esc(c.id) + '" data-card-name="' + esc(c.name) + '" data-used="' + used + '" data-perf-used="' + basis + '" data-target="' + target + '" aria-label="' + esc(c.name + ' ' + fmtWon(used) + ' · 카드 사용 내역 보기') + '">' +
             '<span class="sv-cu-top"><span class="sv-cu-name"><span class="dot" style="background:' + esc(c.color || '#334155') + '"></span><span>' + esc(c.name) + '</span>' + (meta ? '<span class="sv-cu-meta">' + esc(meta) + '</span>' : '') + '</span>' +
             '<span class="sv-cu-right"><b class="sv-cu-amt">' + fmtWon(used) + '</b>' + (hit ? '<span class="sv-cu-badge">✓ 100% 달성</span>' : '') + '</span></span>' +
             '<span class="sv-cu-bar' + barCls + '"><span class="' + (used > 0 ? 'has-spend' : '') + '" style="width:' + barW.toFixed(1) + '%"></span></span>' +
