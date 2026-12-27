@@ -11,11 +11,11 @@
      그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 색을 JS(syncStatusBarColor)로 바꿔 칠한다.
      기본(로딩·로그인)은 순백 #FFFFFF, 앱 히어로 화면에서는 히어로 y=0 색(#2563EB)과 똑같이 맞춘다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=14">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=14">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=14">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=14">
-<link rel="manifest" href="manifest.webmanifest?v=14">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=15">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=15">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=15">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=15">
+<link rel="manifest" href="manifest.webmanifest?v=15">
 <title>정가계부 — 가족·부부와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -2186,6 +2186,44 @@ html.jl-overscroll-hero{background-color:#F3F6FB !important}
   .hero-tools #heroMoreBtn{display:none}
 }
 
+/* ============================== 분류 아이콘 직접 변경 (v15) ============================== */
+button.tx-icon{border:0;padding:0;font-family:inherit;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s ease}
+button.tx-icon:active{transform:scale(.92)}
+button.tx-icon:focus-visible{outline:2px solid var(--accent-soft);outline-offset:1px}
+.sv-rec-item button.svr-ic{border:0;padding:0;cursor:pointer;font-family:inherit;line-height:1;-webkit-tap-highlight-color:transparent;transition:transform .08s ease}
+.sv-rec-item button.svr-ic:active{transform:scale(.92)}
+.cat-emoji-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);font-size:15px;line-height:1;padding:0;cursor:pointer;flex:none;font-family:inherit;-webkit-tap-highlight-color:transparent;transition:background .12s ease,transform .06s ease}
+.cat-emoji-btn:hover{background:var(--surface-3)}
+.cat-emoji-btn:active{transform:scale(.94)}
+.cat-emoji-btn:focus-visible{outline:2px solid var(--accent-soft);outline-offset:1px}
+.cat-parent-emoji-btn{width:26px;height:26px;border-radius:8px;font-size:14px}
+.cat-group-head .cat-group-title{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.cat-group-head .cat-group-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settings-row.cat-row .sr-main{flex:1 1 auto;min-width:0}
+.rec-emoji-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;border:1px solid var(--line);background:var(--surface-2);font-size:12px;line-height:1;padding:0;cursor:pointer;flex:none;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.rec-emoji-btn:hover{background:var(--surface-3)}
+.rec-emoji-btn.rec-emoji-static{border-color:transparent;background:transparent;cursor:default}
+.cat-icon-backdrop{z-index:140}
+.modal.cat-icon-modal{max-width:460px}
+.cat-icon-scope{margin-bottom:10px}
+.cat-icon-scope .seg-btn{font-size:12px;padding:8px 6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-icon-target{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);min-width:0}
+.cat-icon-preview{width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:22px;flex:none;line-height:1;overflow:hidden}
+.cat-icon-target-main{display:flex;flex-direction:column;min-width:0;gap:1px}
+.cat-icon-target-name{font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-icon-target-sub{font-size:11px;color:var(--ink-2);line-height:1.4;word-break:keep-all}
+.cat-icon-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:12px}
+@media (max-width:400px){ .cat-icon-grid{grid-template-columns:repeat(6,minmax(0,1fr))} }
+.cat-icon-choice{display:flex;align-items:center;justify-content:center;height:38px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:19px;line-height:1;padding:0;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.cat-icon-choice:hover{background:var(--surface-3)}
+.cat-icon-choice.active{border-color:#2563EB;background:#EAF1FF;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
+.cat-icon-custom{margin-top:12px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.cat-icon-custom label{font-size:11.5px;font-weight:800;color:var(--ink-2)}
+.cat-icon-custom-row{display:flex;align-items:center;gap:6px;min-width:0}
+.cat-icon-custom-row .input{flex:1;min-width:0}
+.cat-icon-foot{align-items:center}
+.cat-icon-foot-sp{flex:1}
+@media (max-width:400px){ .cat-icon-foot-sp{display:none} .cat-icon-foot .btn{padding:9px 10px} }
 </style>
 </head>
 <body>
@@ -2291,8 +2329,40 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   var PARENT_EMOJI = {
     '수입': '💰', '식비': '🍚', '생활': '🧻', '주거': '🏠', '교통': '🚗', '육아': '🍼',
     '의료·건강': '💊', '문화·여가': '🎬', '의류·미용': '👕', '경조사': '💌', '보험': '🛡️',
-    '저축': '🏦', '세금·공과': '🧾', '기타': '📌', '미분류': '📎'
+    '저축': '🏦', '세금·공과': '🧾', '카드': '💳', '기타': '📌', '미분류': '📎'
   };
+  // 분류 아이콘 직접 변경 — ledger_settings.extra.categoryIcons { parents:{대분류명:이모지}, cats:{분류ID:이모지} } (SQL 변경 없음)
+  // 우선순위: 소분류 직접 지정 → 대분류 직접 지정 → 기본 PARENT_EMOJI → 📌
+  function categoryIconsCfg() {
+    var ex = settingsExtra();
+    if (!ex.categoryIcons || typeof ex.categoryIcons !== 'object' || Array.isArray(ex.categoryIcons)) ex.categoryIcons = {};
+    var ci = ex.categoryIcons;
+    if (!ci.parents || typeof ci.parents !== 'object' || Array.isArray(ci.parents)) ci.parents = {};
+    if (!ci.cats || typeof ci.cats !== 'object' || Array.isArray(ci.cats)) ci.cats = {};
+    return ci;
+  }
+  function cleanCatIconValue(v) {
+    var s = String(v == null ? '' : v).replace(/\s+/g, '');
+    if (!s) return '';
+    var cps = Array.from(s);
+    if (cps.length > 12) s = cps.slice(0, 12).join('');
+    return s;
+  }
+  function getParentEmoji(parentName, fallback) {
+    var p = String(parentName == null ? '' : parentName);
+    var ci = categoryIconsCfg();
+    var custom = cleanCatIconValue(ci.parents[p]);
+    if (custom) return custom;
+    return PARENT_EMOJI[p] || fallback || '📌';
+  }
+  function getCatEmoji(catOrId, fallback) {
+    var c = typeof catOrId === 'string' ? (store ? catById(catOrId) : null) : catOrId;
+    if (!c) return fallback || '📌';
+    var ci = categoryIconsCfg();
+    var own = cleanCatIconValue(ci.cats[c.id]);
+    if (own) return own;
+    return getParentEmoji(c.parent, fallback);
+  }
   var PALETTE = ['#0f766e', '#2563eb', '#b45309', '#7c3aed', '#d63c53', '#0891b2', '#db2777', '#65a30d', '#9333ea', '#ea580c', '#475569', '#0d9488', '#be185d', '#4d7c0f'];
   var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
   var ASSET_TYPE_LABEL = { bank_account: '은행 계좌', cash: '현금', savings: '저축', investment: '투자', card_settlement: '카드 정산', other: '기타' };
@@ -4644,7 +4714,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return b ? b.color : '#0f766e';
   }
   function catLabel(id) { var c = catById(id); return c ? c.parent + ' · ' + c.name : '분류 없음'; }
-  function catEmoji(id) { var c = catById(id); return c ? (PARENT_EMOJI[c.parent] || '📌') : '📌'; }
+  function catEmoji(id) { var c = id ? catById(id) : null; return c ? getCatEmoji(c) : '📌'; }
   function txnTitle(t) { return t.merchant || (t.categoryId ? catLabel(t.categoryId) : (t.memo || KIND_LABEL[t.kind])); }
 
   // ===========================================================================
@@ -4936,12 +5006,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
   function openModal(html) {
     txPicker = null;
+    catIconPicker = null;
     byId('modalRoot').innerHTML = html;
     document.documentElement.style.overflow = 'hidden';
   }
   function closeModal() {
     if (byId('txEntry')) txEntry = null;
     txPicker = null;
+    catIconPicker = null;
     txEditCalc = null;
     recCalc = null;
     byId('modalRoot').innerHTML = '';
@@ -5015,13 +5087,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=14" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=15" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=14" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=15" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -5923,12 +5995,16 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (pay) extras.push(pay);
     if (t.memo) extras.push(t.memo);
     if (extras.length) meta += '<span class="tx-extra">' + esc(extras.join(' · ')) + '</span>';
-    var iconHtml = '<div class="tx-icon tx-ic-round" style="background:' + color + '1f;color:' + color + '">' + catEmoji(t.categoryId) + '</div>';
+    var selectingNow = !!(opts.selectable && ui.select && ui.select.on);
+    var txIconEmoji = catEmoji(t.categoryId);
+    var txIconStyle = 'background:' + color + '1f;color:' + color;
+    var iconHtml = (c && !selectingNow)
+      ? '<button type="button" class="tx-icon tx-ic-round tx-icon-tap" data-action="cat-icon-edit" data-cat-id="' + esc(c.id) + '" data-parent="' + esc(c.parent) + '" data-scope="cat" style="' + txIconStyle + '" aria-label="' + esc(c.parent + ' · ' + c.name) + ' 아이콘 바꾸기" title="아이콘 바꾸기">' + esc(txIconEmoji) + '</button>'
+      : '<span class="tx-icon tx-ic-round" style="' + txIconStyle + '">' + esc(txIconEmoji) + '</span>';
     var mainHtml = '<div class="tx-main">' +
         '<div class="tx-title">' + esc(txnTitle(t)) + '</div>' +
         '<div class="tx-meta">' + meta + '</div>' +
       '</div>';
-    var selectingNow = !!(opts.selectable && ui.select && ui.select.on);
     var showSettle = !!opts.settle && !selectingNow && (t.bookId === BOOK_ME || t.bookId === BOOK_PARTNER);
     var settled = t.settlementStatus === 'settled';
     var settleHtml = showSettle ? '<button type="button" class="settle-check' + (settled ? ' on' : '') + '" data-action="toggle-settle" data-id="' + esc(t.id) + '" role="checkbox" aria-checked="' + (settled ? 'true' : 'false') + '" aria-label="정산 완료"><span class="sc-box" aria-hidden="true">✓</span>정산</button>' : '';
@@ -6746,7 +6822,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         var pct = b.amount > 0 ? Math.round(spent / b.amount * 100) : 0;
         var over = pct >= 100;
         h += '<div class="card-perf">' +
-          '<div class="between"><div class="row"><span>' + (c ? (PARENT_EMOJI[c.parent] || '📌') : '📌') + '</span><div><div class="bold">' + esc(c ? c.name : '삭제된 분류') + '</div><div class="small muted">' + esc(c ? c.parent : '') + '</div></div></div>' +
+          '<div class="between"><div class="row"><span>' + esc(c ? getCatEmoji(c) : '📌') + '</span><div><div class="bold">' + esc(c ? c.name : '삭제된 분류') + '</div><div class="small muted">' + esc(c ? c.parent : '') + '</div></div></div>' +
           '<div class="right"><div class="bold num">' + fmtWon(spent) + ' <span class="muted small">/ ' + fmtWon(b.amount) + '</span></div>' +
           '<div class="small ' + (over ? 'exp' : pct >= 70 ? 'warnc' : 'okc') + '">' + pct + '%' + (over ? ' · 초과 ' + fmtWon(spent - b.amount) : '') + '</div></div></div>' +
           '<div class="progress mt8 ' + (over ? 'over' : pct >= 70 ? 'warn' : '') + '"><span style="width:' + Math.min(100, pct) + '%"></span></div>' +
@@ -6779,12 +6855,12 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function statsGroupLabel(t, level, key) {
     if (level === 'cat') {
       var c = catById(t.categoryId);
-      if (c) return (PARENT_EMOJI[c.parent] || '📌') + ' ' + c.parent + ' · ' + c.name;
+      if (c) return getCatEmoji(c) + ' ' + c.parent + ' · ' + c.name;
       return t.kind === 'transfer' ? '🏦 저축' : '📎 미분류';
     }
     if (key.indexOf('group:') === 0) {
       var g = key.slice(6);
-      return (PARENT_EMOJI[g] || (g === '저축' ? '🏦' : '📌')) + ' ' + g;
+      return getParentEmoji(g) + ' ' + g;
     }
     return key;
   }
@@ -7268,7 +7344,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     parents.forEach(function (g) {
       var pct = total > 0 ? round1(g.amount / total * 100) : 0;
       h += '<button type="button" class="cat-group-row" data-action="cat-drill-parent" data-group="' + grpAttr + '" data-report="' + rpAttr + '" data-parent="' + esc(g.parent) + '" data-drill-label="' + esc(g.parent) + '" aria-label="' + esc(g.parent) + ' 내역 보기" title="' + esc(g.parent) + ' 내역 보기">' +
-        '<span class="cgr-name">' + esc((PARENT_EMOJI[g.parent] || '📌') + ' ' + g.parent) + '</span>' +
+        '<span class="cgr-name">' + esc(getParentEmoji(g.parent) + ' ' + g.parent) + '</span>' +
         '<span class="cgr-track"><span class="cgr-fill" style="width:' + (g.amount / maxGroup * 100).toFixed(1) + '%;background:' + g.color + '"></span></span>' +
         '<span class="cgr-val">' + fmtWon(g.amount) + ' <span class="muted">' + pct + '%</span></span>' +
       '</button>';
@@ -7278,7 +7354,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     rows.forEach(function (r) {
       var pct = total > 0 ? round1(r.amount / total * 100) : 0;
       var col = parentColor[r.parent] || '#0f766e';
-      var emoji = PARENT_EMOJI[r.parent] || '📌';
+      var rowCat = (r.key && r.key.indexOf('cat:') === 0) ? catById(r.key.slice(4)) : null;
+      var emoji = rowCat ? getCatEmoji(rowCat) : getParentEmoji(r.parent);
       h += '<button type="button" class="cat-report-card" data-action="cat-drill-cat" data-group="' + grpAttr + '" data-report="' + rpAttr + '" data-parent="' + esc(r.parent) + '" data-cat="' + esc(r.name) + '" data-key="' + esc(r.key) + '" data-drill-label="' + esc(r.parent + ' · ' + r.name) + '" aria-label="' + esc(r.parent + ' · ' + r.name) + ' 내역 보기" title="' + esc(r.parent + ' · ' + r.name) + ' 내역 보기">' +
         '<span class="crc-ic" style="border-color:' + col + ';background:' + col + '14">' + emoji + '</span>' +
         '<b class="crc-name">' + esc(r.parent + ' · ' + r.name) + '</b>' +
@@ -7333,11 +7410,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function catTrendFilterOptions() {
     var out = [['', '전체 분류']];
     catTrendFilterParents().forEach(function (p) {
-      var em = PARENT_EMOJI[p] || '📌';
+      var em = getParentEmoji(p);
       out.push(['g:' + p, em + ' ' + p + ' 전체']);
       (store.categories || []).filter(function (c) { return c && c.active !== false && c.kind !== 'income' && c.parent === p; })
         .sort(categorySortCmp)
-        .forEach(function (c) { out.push(['c:' + c.id, em + ' ' + p + ' · ' + c.name]); });
+        .forEach(function (c) { out.push(['c:' + c.id, getCatEmoji(c) + ' ' + p + ' · ' + c.name]); });
     });
     return out;
   }
@@ -7461,7 +7538,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     cats.forEach(function (r) {
       var col = parentColor[r.parent] || '#0f766e';
       h += '<div class="ctd-cat" data-key="' + esc(r.key) + '">' +
-        '<span class="ctd-cat-name">' + esc((PARENT_EMOJI[r.parent] || '📌') + ' ' + r.parent + ' · ' + r.name) + '</span>' +
+        '<span class="ctd-cat-name">' + esc((function () { var tc = (r.key && r.key.indexOf('cat:') === 0) ? catById(r.key.slice(4)) : null; return tc ? getCatEmoji(tc) : getParentEmoji(r.parent); })() + ' ' + r.parent + ' · ' + r.name) + '</span>' +
         '<span class="ctd-cat-val">' + fmtWon(r.amount) + ' <span class="muted">' + r.count + '건</span></span>' +
         '<span class="bar-track ctd-cat-track"><span class="bar-fill" style="width:' + (r.amount / maxCat * 100).toFixed(1) + '%;background:' + col + '"></span></span>' +
       '</div>';
@@ -7681,7 +7758,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var isCardTab = !!drill.cardTab;
     var isCard = isCardTab || !!drill.cardKey;
     var title = isCardTab ? ((d.card && d.card.name) || drill.cardName || '카드') : catDrillTitle(drill);
-    var emoji = isCard ? '💳' : (PARENT_EMOJI[drill.parent] || '📌');
+    var drillCat = (!isCard && drill.catKey && drill.catKey.indexOf('cat:') === 0) ? catById(drill.catKey.slice(4)) : null;
+    var emoji = isCard ? '💳' : (drillCat ? getCatEmoji(drillCat) : getParentEmoji(drill.parent));
     var excludedNote = (!isCard && d.report && d.report.excludeCardTag) ? ' · 카드 태그 제외' : '';
     var rf = isCardTab ? [] : ((d.report && d.report.tags) || []).filter(Boolean);
     var tagNote = rf.length ? ' · 태그 #' + rf.join(' #') : '';
@@ -8488,14 +8566,15 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       parentKeys.forEach(function (p, gi) {
         var items = byParent[p].slice().sort(categorySortCmp);
         h += '<div class="cat-group" data-parent="' + esc(p) + '">';
-        h += '<div class="date-group-title cat-group-head" style="padding-top:8px"><span class="cat-group-title">' + esc((PARENT_EMOJI[p] || '📌') + ' ' + p) + '</span><span class="cat-group-tools">';
+        h += '<div class="date-group-title cat-group-head" style="padding-top:8px"><span class="cat-group-title"><button type="button" class="cat-emoji-btn cat-parent-emoji-btn" data-action="cat-icon-edit" data-parent="' + esc(p) + '" data-scope="parent" aria-label="대분류 아이콘 변경" title="대분류 아이콘 변경">' + esc(getParentEmoji(p)) + '</button><span class="cat-group-name">' + esc(p) + '</span></span><span class="cat-group-tools">';
         if (catOrderEdit) {
           h += '<button type="button" class="icon-btn cat-order-btn" data-action="cat-group-up" data-parent="' + esc(p) + '"' + (gi === 0 ? ' disabled' : '') + ' title="대분류 위로" aria-label="' + esc(p) + ' 대분류 위로 이동">↑</button>' +
             '<button type="button" class="icon-btn cat-order-btn" data-action="cat-group-down" data-parent="' + esc(p) + '"' + (gi >= parentKeys.length - 1 ? ' disabled' : '') + ' title="대분류 아래로" aria-label="' + esc(p) + ' 대분류 아래로 이동">↓</button>';
         }
         h += '<button type="button" class="btn xs cat-sub-add-btn" data-action="cat-add-sub" data-parent="' + esc(p) + '" title="' + esc(p) + ' 대분류에 소분류 추가">＋ 소분류 추가</button></span></div>';
         items.forEach(function (c, ci) {
-          h += '<div class="settings-row" data-cat-id="' + esc(c.id) + '" data-cat-parent="' + esc(c.parent) + '" data-cat-name="' + esc(c.name) + '">' +
+          h += '<div class="settings-row cat-row" data-cat-id="' + esc(c.id) + '" data-cat-parent="' + esc(c.parent) + '" data-cat-name="' + esc(c.name) + '">' +
+            '<button type="button" class="cat-emoji-btn" data-action="cat-icon-edit" data-cat-id="' + esc(c.id) + '" data-parent="' + esc(c.parent) + '" data-scope="cat" aria-label="' + esc(c.parent + ' · ' + c.name) + ' 아이콘 변경" title="아이콘 바꾸기">' + esc(getCatEmoji(c)) + '</button>' +
             '<div class="sr-main"><div class="sr-title">' + esc(c.name) + ' <span class="badge' + (isSavingsCategory(c) ? ' saving' : '') + '">' + esc(KIND_LABEL[catEffectiveKind(c)] || c.kind) + '</span></div>' +
             '<div class="sr-sub">' + esc(c.bookId ? bookName(c.bookId) : '모든 가계부 공통') + '</div></div>' +
             '<div class="sr-actions">' +
@@ -8656,7 +8735,9 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         var postedThisMonth = store.transactions.some(function (t) { return t.recurringRuleId === r.id && t.date.slice(0, 7) === ui.month; });
         var dupThisMonth = !postedThisMonth && !!recurringDupReason(r, ui.month);
         h += '<div class="settings-row rec-row ' + (r.active ? 'rec-active' : 'rec-inactive') + '" data-rec-id="' + esc(r.id) + '" data-kind="' + recKindOf(r) + '" data-auto-post="' + (r.autoPost ? '1' : '0') + '" data-active="' + (r.active ? '1' : '0') + '">' +
-          '<div class="sr-main"><div class="sr-title"><span class="rec-name">' + esc(r.name) + '</span>' + '<span class="badge ' + (r.kind === 'income' ? 'income' : (r.kind === 'transfer' ? 'saving' : 'expense')) + '">' + esc(KIND_LABEL[r.kind] || r.kind) + '</span>' + (r.autoPost ? '<span class="badge accent">자동 반영</span>' : '') + (!r.active ? '<span class="badge">중지</span>' : '') + (postedThisMonth ? '<span class="badge ok">이번 달 반영됨</span>' : (dupThisMonth ? '<span class="badge">동일 내역 있음</span>' : '')) + '</div>' +
+          '<div class="sr-main"><div class="sr-title">' + (c
+            ? '<button type="button" class="rec-emoji-btn" data-action="cat-icon-edit" data-cat-id="' + esc(c.id) + '" data-parent="' + esc(c.parent) + '" data-scope="cat" aria-label="' + esc(c.parent + ' · ' + c.name) + ' 아이콘 바꾸기" title="아이콘 바꾸기">' + esc(getCatEmoji(c, '🔁')) + '</button>'
+            : '<span class="rec-emoji-btn rec-emoji-static" aria-hidden="true">🔁</span>') + '<span class="rec-name">' + esc(r.name) + '</span>' + '<span class="badge ' + (r.kind === 'income' ? 'income' : (r.kind === 'transfer' ? 'saving' : 'expense')) + '">' + esc(KIND_LABEL[r.kind] || r.kind) + '</span>' + (r.autoPost ? '<span class="badge accent">자동 반영</span>' : '') + (!r.active ? '<span class="badge">중지</span>' : '') + (postedThisMonth ? '<span class="badge ok">이번 달 반영됨</span>' : (dupThisMonth ? '<span class="badge">동일 내역 있음</span>' : '')) + '</div>' +
           '<div class="sr-sub">' + esc(bookName(r.bookId)) + ' · 매월 ' + r.dayOfMonth + '일 · ' + fmtWon(r.amount) + ' · ' + esc(c ? c.parent + ' · ' + c.name : '분류 없음') + (card ? ' · ' + card.name : asset ? ' · ' + asset.name : '') + '</div></div>' +
           '<div class="rec-bottom">' +
             '<div class="rec-toggle-bar">' +
@@ -9387,7 +9468,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=14', badge: 'icons/icon-192.png?v=14',
+      body: body, icon: 'icons/icon-192.png?v=15', badge: 'icons/icon-192.png?v=15',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -9555,7 +9636,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   }
   function expenseCatInfo(t) {
     var c = t && t.categoryId ? catById(t.categoryId) : null;
-    if (c) return { key: c.id, name: c.name, parent: c.parent, emoji: PARENT_EMOJI[c.parent] || '📌' };
+    if (c) return { key: c.id, name: c.name, parent: c.parent, emoji: getCatEmoji(c) };
     return { key: '__none__', name: '미분류', parent: '기타', emoji: '📌' };
   }
   function expenseByCategory(txns) {
@@ -9692,8 +9773,11 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       h += '<div class="sv-total-row"><span class="svt-l">활성 정기 결제 ' + recs.length + '건 · 월 합계</span><b class="svt-v" id="svRecTotal" data-value="' + recTotal + '">' + fmtWon(recTotal) + '</b></div>';
       h += '<div class="sv-rec-list" id="svRecList">' + recs.slice(0, 4).map(function (r) {
         var c = r.categoryId ? catById(r.categoryId) : null;
-        var emoji = c ? (PARENT_EMOJI[c.parent] || '🔁') : '🔁';
-        return '<div class="sv-rec-item"><span class="svr-ic" aria-hidden="true">' + esc(emoji) + '</span><span class="svr-main"><span class="svr-name">' + esc(r.name || '정기 결제') + '</span><span class="svr-sub">매월 ' + esc(r.dayOfMonth || 1) + '일' + (c ? ' · ' + esc(c.parent + ' · ' + c.name) : '') + '</span></span><b class="svr-amt">' + fmtWon(r.amount) + '</b></div>';
+        var emoji = c ? getCatEmoji(c, '🔁') : '🔁';
+        var recIcon = c
+          ? '<button type="button" class="svr-ic svr-ic-tap" data-action="cat-icon-edit" data-cat-id="' + esc(c.id) + '" data-parent="' + esc(c.parent) + '" data-scope="cat" aria-label="' + esc(c.parent + ' · ' + c.name) + ' 아이콘 바꾸기" title="아이콘 바꾸기">' + esc(emoji) + '</button>'
+          : '<span class="svr-ic" aria-hidden="true">' + esc(emoji) + '</span>';
+        return '<div class="sv-rec-item">' + recIcon + '<span class="svr-main"><span class="svr-name">' + esc(r.name || '정기 결제') + '</span><span class="svr-sub">매월 ' + esc(r.dayOfMonth || 1) + '일' + (c ? ' · ' + esc(c.parent + ' · ' + c.name) : '') + '</span></span><b class="svr-amt">' + fmtWon(r.amount) + '</b></div>';
       }).join('') + (recs.length > 4 ? '<p class="note">외 ' + (recs.length - 4) + '건 더 있어요</p>' : '') + '</div>';
       h += '<div class="sv-action"><button type="button" class="sv-btn ghost" data-action="more-settings" data-tab="recurring">정기 결제 관리</button></div>';
     }
@@ -9772,7 +9856,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       var p = anParentName(t);
       var key = 'grp:' + p;
       if (!map[key]) {
-        map[key] = { key: key, name: p, parent: p, emoji: PARENT_EMOJI[p] || '📌', amount: 0, count: 0, txns: [] };
+        map[key] = { key: key, name: p, parent: p, emoji: getParentEmoji(p), amount: 0, count: 0, txns: [] };
         list.push(map[key]);
       }
       map[key].amount += Number(t.amount) || 0;
@@ -9952,7 +10036,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       var rate = grew ? 15 : 10;
       var save = Math.max(1000, Math.round(r.cur * rate / 100 / 1000) * 1000);
       if (save > r.cur) save = Math.round(r.cur * rate / 100);
-      return { parent: r.parent, cur: r.cur, prev: r.prev, grew: grew, rate: rate, save: save, target: Math.max(0, r.cur - save), emoji: PARENT_EMOJI[r.parent] || '📌' };
+      return { parent: r.parent, cur: r.cur, prev: r.prev, grew: grew, rate: rate, save: save, target: Math.max(0, r.cur - save), emoji: getParentEmoji(r.parent) };
     }).filter(function (r) { return r.save >= 500; });
     var totalSave = picked.reduce(function (s, r) { return s + r.save; }, 0);
     return { mk: mk, nextLabel: monthLabel(addMonths(mk, 1)), curTotal: curTotal, prevTotal: prevTotal, rows: picked, totalSave: totalSave, nextTarget: Math.max(0, curTotal - totalSave) };
@@ -10285,7 +10369,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     parents.forEach(function (p) {
       h += '<optgroup label="' + esc(p) + '">';
       byParent[p].slice().sort(categorySortCmp).forEach(function (c) {
-        h += '<option value="' + esc(c.id) + '" data-kind="' + esc(catEffectiveKind(c)) + '"' + (c.id === selectedId ? ' selected' : '') + '>' + esc(PARENT_EMOJI[p] || '📌') + ' ' + esc(c.name) + '</option>';
+        h += '<option value="' + esc(c.id) + '" data-kind="' + esc(catEffectiveKind(c)) + '"' + (c.id === selectedId ? ' selected' : '') + '>' + esc(getCatEmoji(c)) + ' ' + esc(c.name) + '</option>';
       });
       h += '</optgroup>';
     });
@@ -10326,7 +10410,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       return {
         key: p, label: p,
         items: byParent[p].slice().sort(categorySortCmp).map(function (c) {
-          return { key: c.id, value: c.id, name: c.name, group: p, kind: c.kind, emoji: PARENT_EMOJI[p] || '📌' };
+          return { key: c.id, value: c.id, name: c.name, group: p, kind: c.kind, emoji: getCatEmoji(c) };
         })
       };
     });
@@ -10520,7 +10604,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         var c = catSel && catSel.value ? catById(catSel.value) : null;
         var kindInpL = form.querySelector('input[name="kind"]');
         var defLbl = (kindInpL && kindInpL.value === 'transfer') ? '저축 분류 선택' : '분류 선택';
-        lbl.textContent = c ? ((PARENT_EMOJI[c.parent] || '📌') + ' ' + c.parent + ' · ' + c.name) : defLbl;
+        lbl.textContent = c ? (getCatEmoji(c) + ' ' + c.parent + ' · ' + c.name) : defLbl;
       }
     }
     var cardBtn = form.querySelector('.tx-pick-field[data-picker="card"]');
@@ -10750,7 +10834,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var date = t.date;
     var bookId = t.bookId;
     var cat = t.categoryId ? catById(t.categoryId) : null;
-    var catLbl = cat ? ((PARENT_EMOJI[cat.parent] || '📌') + ' ' + cat.parent + ' · ' + cat.name) : '분류 선택';
+    var catLbl = cat ? (getCatEmoji(cat) + ' ' + cat.parent + ' · ' + cat.name) : '분류 선택';
     var cardObj = t.cardId ? cardById(t.cardId) : null;
     var cardText = cardObj ? cardObj.name : (t.cardText || '');
     var calcKeysHtml = [['1', '1'], ['2', '2'], ['3', '3'], ['÷', '÷'], ['⌫', '⌫'],
@@ -10989,7 +11073,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       .sort(function (a, b) { return (useCount[b.id] || 0) - (useCount[a.id] || 0) || (a.sortOrder || 0) - (b.sortOrder || 0); })
       .slice(0, 5)
       .map(function (c) {
-        return { type: 'cat', id: c.id, label: (PARENT_EMOJI[c.parent] || '📌') + ' ' + c.name, color: PALETTE[(c.sortOrder || 0) % PALETTE.length] };
+        return { type: 'cat', id: c.id, label: getCatEmoji(c) + ' ' + c.name, color: PALETTE[(c.sortOrder || 0) % PALETTE.length] };
       });
     var tagCount = {}, tagRecent = [];
     store.transactions.slice().sort(function (a, b) {
@@ -11717,6 +11801,162 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     openModal(h);
   }
 
+  // ---- 분류 아이콘 변경(이모지 선택) 팝업 — 대분류/소분류 직접 변경 · ledger_settings.extra.categoryIcons 저장 (SQL 변경 없음) ----
+  var CAT_ICON_CHOICES = ['💳', '🏦', '💰', '🧾', '💵', '🏠', '🚗', '🚙', '⛽', '🚌', '🍚', '🍎', '☕', '🛒', '🛍️', '🧴',
+    '🧻', '🧺', '💡', '📱', '☁️', '🎬', '🎵', '💊', '🏥', '🍼', '🧸', '👕', '✂️', '🎁', '💌', '🛡️',
+    '📌', '⭐', '🔥', '✅', '🔁', '📦', '🐶', '✈️', '🏋️', '💻', '🔧', '⚡', '📊', '🎓', '🍷', '🍰',
+    '🍔', '🏪', '💧', '📚', '🎮'];
+  var catIconPicker = null; // { catId, parent, scope: 'cat'|'parent', allowScope, picked, custom }
+
+  function catIconCurrentEmoji() {
+    if (!catIconPicker) return '📌';
+    var p = catIconPicker;
+    if (p.scope === 'parent') return getParentEmoji(p.parent);
+    var c = p.catId ? catById(p.catId) : null;
+    return c ? getCatEmoji(c) : getParentEmoji(p.parent);
+  }
+  function catIconTargetTitle() {
+    if (!catIconPicker) return '';
+    var p = catIconPicker;
+    if (p.scope === 'parent') return p.parent + ' 대분류 전체';
+    var c = p.catId ? catById(p.catId) : null;
+    return c ? (c.parent + ' · ' + c.name) : p.parent;
+  }
+  function catIconHasOverride() {
+    if (!catIconPicker) return false;
+    var ci = categoryIconsCfg();
+    var p = catIconPicker;
+    if (p.scope === 'parent') return !!cleanCatIconValue(ci.parents[p.parent]);
+    return !!cleanCatIconValue(ci.cats[p.catId]);
+  }
+  function openCatIconPicker(opts) {
+    opts = opts || {};
+    var c = opts.catId ? catById(opts.catId) : null;
+    var parent = c ? c.parent : String(opts.parent || '');
+    var catId = c ? c.id : '';
+    if (!parent && !catId) return false;
+    var scope = opts.scope === 'parent' ? 'parent' : 'cat';
+    if (scope === 'cat' && !catId) scope = 'parent';
+    catIconPicker = { catId: catId, parent: parent, scope: scope, allowScope: !!catId, picked: '', custom: '' };
+    var ex = byId('catIconBackdrop');
+    if (ex) ex.remove();
+    var wrap = document.createElement('div');
+    wrap.id = 'catIconBackdrop';
+    wrap.className = 'modal-backdrop cat-icon-backdrop';
+    wrap.setAttribute('data-action', 'cat-icon-backdrop-close');
+    wrap.innerHTML = '<div class="modal sheet cat-icon-modal" id="catIconModal" role="dialog" aria-modal="true" aria-label="분류 아이콘 변경"></div>';
+    byId('modalRoot').appendChild(wrap);
+    document.documentElement.style.overflow = 'hidden';
+    renderCatIconPicker();
+    return true;
+  }
+  function closeCatIconPicker() {
+    var ex = byId('catIconBackdrop');
+    if (ex) ex.remove();
+    catIconPicker = null;
+    var root = byId('modalRoot');
+    if (!root || !root.querySelector('.modal-backdrop')) document.documentElement.style.overflow = '';
+  }
+  function renderCatIconPicker() {
+    var el = byId('catIconModal');
+    if (!el || !catIconPicker) return;
+    var p = catIconPicker;
+    var cur = catIconCurrentEmoji();
+    var selected = p.picked || '';
+    var preview = p.custom ? p.custom : (selected || cur);
+    var title = (p.scope === 'parent' && !p.allowScope) ? '대분류 아이콘 변경' : '분류 아이콘 변경';
+    var h = '<div class="modal-head"><h2>' + esc(title) + '</h2><button class="modal-close" type="button" data-action="cat-icon-close" aria-label="닫기">✕</button></div>';
+    if (p.allowScope) {
+      var c = p.catId ? catById(p.catId) : null;
+      var cName = c ? c.name : '이 분류';
+      h += '<div class="seg cat-icon-scope" role="tablist" aria-label="아이콘 적용 범위">' +
+        '<button type="button" class="seg-btn' + (p.scope === 'cat' ? ' active' : '') + '" data-action="cat-icon-scope" data-scope="cat" role="tab" aria-selected="' + (p.scope === 'cat' ? 'true' : 'false') + '">이 분류 전체 (' + esc(cName) + ')</button>' +
+        '<button type="button" class="seg-btn' + (p.scope === 'parent' ? ' active' : '') + '" data-action="cat-icon-scope" data-scope="parent" role="tab" aria-selected="' + (p.scope === 'parent' ? 'true' : 'false') + '">대분류 전체 (' + esc(p.parent) + ')</button>' +
+      '</div>';
+    }
+    h += '<div class="cat-icon-target">' +
+      '<span class="cat-icon-preview" id="catIconPreview" aria-hidden="true">' + esc(preview) + '</span>' +
+      '<div class="cat-icon-target-main"><b class="cat-icon-target-name">' + esc(catIconTargetTitle()) + '</b>' +
+      '<span class="cat-icon-target-sub">' + (p.scope === 'parent'
+        ? esc(p.parent) + ' 대분류의 모든 분류에 적용돼요. 따로 바꾼 분류는 그 아이콘을 그대로 써요.'
+        : '이 분류에만 적용돼요.') + '</span></div>' +
+    '</div>';
+    h += '<div class="cat-icon-grid" role="group" aria-label="아이콘 선택">' + CAT_ICON_CHOICES.map(function (e) {
+      var on = selected === e && !p.custom;
+      return '<button type="button" class="cat-icon-choice' + (on ? ' active' : '') + '" data-action="cat-icon-pick" data-emoji="' + esc(e) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(e) + '">' + esc(e) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="cat-icon-custom"><label for="catIconCustomInput">직접 입력</label>' +
+      '<div class="cat-icon-custom-row"><input type="text" class="input" id="catIconCustomInput" name="catIconCustom" maxlength="24" placeholder="원하는 이모지를 입력 (예: 🍎)" autocomplete="off" value="' + esc(p.custom || '') + '">' +
+      '<button type="button" class="btn sm" data-action="cat-icon-custom-clear">지우기</button></div></div>';
+    h += '<div class="modal-foot cat-icon-foot">' +
+      '<button type="button" class="btn cat-icon-reset-btn" data-action="cat-icon-reset"' + (catIconHasOverride() ? '' : ' disabled') + '>기본값 복원</button>' +
+      '<span class="cat-icon-foot-sp"></span>' +
+      '<button type="button" class="btn" data-action="cat-icon-close">취소</button>' +
+      '<button type="button" class="btn primary" data-action="cat-icon-save"' + (selected || p.custom ? '' : ' disabled') + '>저장</button>' +
+    '</div>';
+    el.innerHTML = h;
+  }
+  function catIconModalOpenFlags() {
+    var d = byId('catDrillModal'), st = byId('settleDrillModal');
+    return { drill: !!d, settle: !!st, scrollTop: d ? d.scrollTop : (st ? st.scrollTop : 0) };
+  }
+  function refreshDrillAfterCatIcon(flags) {
+    if (!flags) return;
+    if (flags.drill && ui.catDrill) {
+      reopenCatDrillIfAny();
+      var nd = byId('catDrillModal');
+      if (nd) nd.scrollTop = flags.scrollTop || 0;
+    } else if (flags.settle && ui.settleDrill) {
+      refreshSettleDrillIfOpen();
+    }
+  }
+  function applyCatIconSelection(val) {
+    if (!catIconPicker) return;
+    var p = catIconPicker;
+    var clean = cleanCatIconValue(val);
+    if (!clean) { toast('바꿀 아이콘을 선택하거나 입력해 주세요', 'err'); return; }
+    var ci = categoryIconsCfg();
+    var label;
+    if (p.scope === 'parent') {
+      ci.parents[p.parent] = clean;
+      label = p.parent + ' 대분류 아이콘';
+    } else {
+      var c = p.catId ? catById(p.catId) : null;
+      if (!c) return;
+      ci.cats[c.id] = clean;
+      label = c.parent + ' · ' + c.name + ' 아이콘';
+    }
+    saveSettingsExtra();
+    persist();
+    var flags = catIconModalOpenFlags();
+    closeCatIconPicker();
+    renderApp();
+    refreshDrillAfterCatIcon(flags);
+    toast(label + ' ' + clean + ' 변경 완료', 'ok');
+  }
+  function resetCatIconSelection() {
+    if (!catIconPicker) return;
+    var p = catIconPicker;
+    var ci = categoryIconsCfg();
+    var had = false;
+    if (p.scope === 'parent') {
+      if (Object.prototype.hasOwnProperty.call(ci.parents, p.parent)) { delete ci.parents[p.parent]; had = true; }
+    } else if (p.catId && Object.prototype.hasOwnProperty.call(ci.cats, p.catId)) {
+      delete ci.cats[p.catId]; had = true;
+    }
+    if (!had) { toast('이미 기본 아이콘이에요'); return; }
+    saveSettingsExtra();
+    persist();
+    var flags = catIconModalOpenFlags();
+    var wasScope = p.scope, wasCatId = p.catId, wasParent = p.parent;
+    closeCatIconPicker();
+    renderApp();
+    refreshDrillAfterCatIcon(flags);
+    var c2 = wasCatId ? catById(wasCatId) : null;
+    var label = wasScope === 'parent' ? (wasParent + ' 대분류 아이콘') : ((c2 ? (c2.parent + ' · ' + c2.name) : wasParent) + ' 아이콘');
+    toast(label + ' 기본값 복원 완료', 'ok');
+  }
+
   function openCardModal(id) {
     var c = id ? cardById(id) : null;
     var h = '<div class="modal-backdrop" data-action="modal-close"><div class="modal" role="dialog" aria-modal="true">' +
@@ -11802,7 +12042,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     var endMk = r && r.endMonth ? String(r.endMonth).slice(0, 7) : '';
     var kind = r && r.kind ? r.kind : 'expense';
     var cat = r && r.categoryId ? catById(r.categoryId) : null;
-    var catLbl = cat ? ((PARENT_EMOJI[cat.parent] || '📌') + ' ' + cat.parent + ' · ' + cat.name) : '분류 선택';
+    var catLbl = cat ? (getCatEmoji(cat) + ' ' + cat.parent + ' · ' + cat.name) : '분류 선택';
     var cardObj = r && r.cardId ? cardById(r.cardId) : null;
     var cardText = cardObj ? cardObj.name : '';
     var assetObj = r && r.assetId ? assetById(r.assetId) : null;
@@ -14435,6 +14675,59 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       case 'cat-add': openCategoryModal(); break;
       case 'cat-add-sub': openCategoryModal(null, el.dataset.parent || ''); break;
       case 'cat-edit': openCategoryModal(el.dataset.id); break;
+      case 'cat-icon-edit': {
+        var iconScope = el.dataset.scope === 'parent' ? 'parent' : 'cat';
+        if (iconScope === 'parent') {
+          openCatIconPicker({ parent: el.dataset.parent || '', scope: 'parent' });
+        } else {
+          var iconCat = el.dataset.catId ? catById(el.dataset.catId) : null;
+          if (!iconCat) { toast('분류가 없는 항목은 아이콘을 바꿀 수 없어요'); break; }
+          openCatIconPicker({ catId: iconCat.id, parent: iconCat.parent, scope: 'cat' });
+        }
+        break;
+      }
+      case 'cat-icon-close': closeCatIconPicker(); break;
+      case 'cat-icon-backdrop-close': {
+        if (ev.target && ev.target.closest && ev.target.closest('#catIconModal')) break;
+        closeCatIconPicker();
+        break;
+      }
+      case 'cat-icon-scope': {
+        if (!catIconPicker) break;
+        var nextIconScope = el.dataset.scope === 'parent' ? 'parent' : 'cat';
+        if (nextIconScope === 'cat' && !catIconPicker.catId) break;
+        if (catIconPicker.scope !== nextIconScope) {
+          catIconPicker.scope = nextIconScope;
+          catIconPicker.picked = '';
+          catIconPicker.custom = '';
+          renderCatIconPicker();
+        }
+        break;
+      }
+      case 'cat-icon-pick': {
+        if (!catIconPicker) break;
+        catIconPicker.picked = el.dataset.emoji || '';
+        catIconPicker.custom = '';
+        renderCatIconPicker();
+        break;
+      }
+      case 'cat-icon-custom-clear': {
+        if (!catIconPicker) break;
+        catIconPicker.custom = '';
+        catIconPicker.picked = '';
+        renderCatIconPicker();
+        break;
+      }
+      case 'cat-icon-save': {
+        if (!catIconPicker) break;
+        var customInp = byId('catIconCustomInput');
+        var customText = customInp ? String(customInp.value || '') : (catIconPicker.custom || '');
+        var chosenIcon = cleanCatIconValue(customText) || catIconPicker.picked || '';
+        if (!chosenIcon) { closeCatIconPicker(); break; }
+        applyCatIconSelection(chosenIcon);
+        break;
+      }
+      case 'cat-icon-reset': resetCatIconSelection(); break;
       case 'cat-delete': {
         var cid = el.dataset.id;
         var cc = catById(cid);
@@ -15435,6 +15728,14 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
         var rb = byId('resetAllStep2Btn');
         if (rb) rb.disabled = String(el.value || '').trim() !== '초기화';
       }
+      if (el.id === 'catIconCustomInput' && catIconPicker) {
+        catIconPicker.custom = String(el.value || '');
+        var pv = byId('catIconPreview');
+        if (pv) pv.textContent = catIconPicker.custom.trim() || catIconPicker.picked || catIconCurrentEmoji();
+        var sv = document.querySelector('#catIconModal [data-action="cat-icon-save"]');
+        if (sv) sv.disabled = !(catIconPicker.custom.trim() || catIconPicker.picked);
+        return;
+      }
       if (el.dataset && el.dataset.search != null) {
         ui.search[el.dataset.search] = el.value;
         renderSearchResults();
@@ -15493,7 +15794,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') {
         closeCalQuickMenus();
-        if (byId('txPickerBackdrop')) closeTxPicker();
+        if (byId('catIconBackdrop')) closeCatIconPicker();
+        else if (byId('txPickerBackdrop')) closeTxPicker();
         else if (byId('modalRoot').innerHTML) userCloseModal();
       }
       if (ev.key === 'Enter' && ev.target && ev.target.id === 'pickerDirectInput') {

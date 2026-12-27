@@ -11,11 +11,11 @@
      그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 색을 JS(syncStatusBarColor)로 바꿔 칠한다.
      기본(로딩·로그인)은 순백 #FFFFFF, 앱 히어로 화면에서는 히어로 y=0 색(#2563EB)과 똑같이 맞춘다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=14">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=14">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=14">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=14">
-<link rel="manifest" href="manifest.webmanifest?v=14">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=15">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=15">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=15">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=15">
+<link rel="manifest" href="manifest.webmanifest?v=15">
 <title>정가계부 — 가족·부부와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -2186,6 +2186,44 @@ html.jl-overscroll-hero{background-color:#F3F6FB !important}
   .hero-tools #heroMoreBtn{display:none}
 }
 
+/* ============================== 분류 아이콘 직접 변경 (v15) ============================== */
+button.tx-icon{border:0;padding:0;font-family:inherit;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s ease}
+button.tx-icon:active{transform:scale(.92)}
+button.tx-icon:focus-visible{outline:2px solid var(--accent-soft);outline-offset:1px}
+.sv-rec-item button.svr-ic{border:0;padding:0;cursor:pointer;font-family:inherit;line-height:1;-webkit-tap-highlight-color:transparent;transition:transform .08s ease}
+.sv-rec-item button.svr-ic:active{transform:scale(.92)}
+.cat-emoji-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);font-size:15px;line-height:1;padding:0;cursor:pointer;flex:none;font-family:inherit;-webkit-tap-highlight-color:transparent;transition:background .12s ease,transform .06s ease}
+.cat-emoji-btn:hover{background:var(--surface-3)}
+.cat-emoji-btn:active{transform:scale(.94)}
+.cat-emoji-btn:focus-visible{outline:2px solid var(--accent-soft);outline-offset:1px}
+.cat-parent-emoji-btn{width:26px;height:26px;border-radius:8px;font-size:14px}
+.cat-group-head .cat-group-title{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.cat-group-head .cat-group-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settings-row.cat-row .sr-main{flex:1 1 auto;min-width:0}
+.rec-emoji-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;border:1px solid var(--line);background:var(--surface-2);font-size:12px;line-height:1;padding:0;cursor:pointer;flex:none;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.rec-emoji-btn:hover{background:var(--surface-3)}
+.rec-emoji-btn.rec-emoji-static{border-color:transparent;background:transparent;cursor:default}
+.cat-icon-backdrop{z-index:140}
+.modal.cat-icon-modal{max-width:460px}
+.cat-icon-scope{margin-bottom:10px}
+.cat-icon-scope .seg-btn{font-size:12px;padding:8px 6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-icon-target{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);min-width:0}
+.cat-icon-preview{width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:22px;flex:none;line-height:1;overflow:hidden}
+.cat-icon-target-main{display:flex;flex-direction:column;min-width:0;gap:1px}
+.cat-icon-target-name{font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-icon-target-sub{font-size:11px;color:var(--ink-2);line-height:1.4;word-break:keep-all}
+.cat-icon-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:12px}
+@media (max-width:400px){ .cat-icon-grid{grid-template-columns:repeat(6,minmax(0,1fr))} }
+.cat-icon-choice{display:flex;align-items:center;justify-content:center;height:38px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:19px;line-height:1;padding:0;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.cat-icon-choice:hover{background:var(--surface-3)}
+.cat-icon-choice.active{border-color:#2563EB;background:#EAF1FF;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
+.cat-icon-custom{margin-top:12px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.cat-icon-custom label{font-size:11.5px;font-weight:800;color:var(--ink-2)}
+.cat-icon-custom-row{display:flex;align-items:center;gap:6px;min-width:0}
+.cat-icon-custom-row .input{flex:1;min-width:0}
+.cat-icon-foot{align-items:center}
+.cat-icon-foot-sp{flex:1}
+@media (max-width:400px){ .cat-icon-foot-sp{display:none} .cat-icon-foot .btn{padding:9px 10px} }
 </style>
 </head>
 <body>
