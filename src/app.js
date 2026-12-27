@@ -2805,13 +2805,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=15" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=16" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=15" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=16" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -7186,7 +7186,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=15', badge: 'icons/icon-192.png?v=15',
+      body: body, icon: 'icons/icon-192.png?v=16', badge: 'icons/icon-192.png?v=16',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -8207,13 +8207,110 @@
       '<div class="row"><button type="button" class="btn sm" data-action="picker-cat-add-cancel">취소</button><button type="button" class="btn sm primary" data-action="picker-cat-add-save">저장</button></div>' +
     '</div>';
   }
+  function pickerCategoryUsage(cid) {
+    var txN = 0, recN = 0, budN = 0;
+    (store.transactions || []).forEach(function (t) { if (t && t.categoryId === cid) txN++; });
+    (store.recurring || []).forEach(function (r) { if (r && r.categoryId === cid) recN++; });
+    (store.budgets || []).forEach(function (b) { if (b && b.categoryId === cid) budN++; });
+    return { tx: txN, rec: recN, budget: budN };
+  }
+  // 분류 관리(cat-delete)와 완전히 같은 삭제 로직 — 분류를 빼고, 거래·고정금액의 분류 연결만 비우며 예산 항목은 삭제한다.
+  function applyCategoryDelete(cid) {
+    store.categories = store.categories.filter(function (x) { return x.id !== cid; });
+    store.transactions.forEach(function (t) { if (t.categoryId === cid) t.categoryId = null; });
+    store.recurring.forEach(function (r) { if (r.categoryId === cid) r.categoryId = null; });
+    store.budgets = store.budgets.filter(function (b) { return b.categoryId !== cid; });
+    var pfd = pickerFavData();
+    if (Array.isArray(pfd.categories) && pfd.categories.some(function (x) { return normKey(x) === normKey(cid); })) {
+      pfd.categories = pfd.categories.filter(function (x) { return normKey(x) !== normKey(cid); });
+      saveSettingsExtra();
+    }
+  }
+  // 분류 선택 팝업에서 분류를 수정·삭제·아이콘 변경한 뒤, 팝업 밑에 열려 있는 내역/고정금액 폼은 그대로 두고 분류 칸만 갱신한다.
+  function refreshTxPickerFormCategory(opts) {
+    opts = opts || {};
+    if (!txPicker) return;
+    var form = byId(txPicker.formId);
+    if (!form) return;
+    var csel = form.querySelector('select[name="categoryId"]');
+    if (csel) {
+      var prev = csel.value;
+      if (opts.clearedId && prev === opts.clearedId) prev = '';
+      csel.innerHTML = categoryOptionsHtml(prev);
+      csel.value = prev;
+    }
+    var quicks = form.querySelectorAll('.tx-cat-quick');
+    for (var qi = 0; qi < quicks.length; qi++) quicks[qi].innerHTML = savingsQuickChipsHtml(csel ? csel.value : '');
+    if (form.id === 'txEntryForm' && txEntry) {
+      updateEntryKindUi(form);
+    } else {
+      if (form.id === 'txEditForm') syncTxnForm(form);
+      var kindInp = form.querySelector('input[name="kind"]');
+      if (kindInp) applyKindToCategoryField(form, kindInp.value || 'expense');
+      syncTxFieldLabels(form);
+      updateFavActive(form);
+    }
+    if (opts.affectedId && txPicker.selected === opts.affectedId && csel) {
+      var selOpt = null;
+      for (var si = 0; si < csel.options.length; si++) { if (csel.options[si].value === opts.affectedId) { selOpt = csel.options[si]; break; } }
+      if (!selOpt || selOpt.disabled) txPicker.selected = '';
+    }
+  }
+  function pickerFixGroupAfterMutation(oldKeys, oldGroup) {
+    if (!txPicker || txPicker.group === 'fav') return;
+    var groups = pickerAllGroups();
+    if (groups.some(function (g) { return g.key === txPicker.group; })) return;
+    var idx = oldKeys.indexOf(oldGroup);
+    if (groups.length) txPicker.group = groups[Math.max(0, Math.min(idx < 0 ? 0 : idx, groups.length - 1))].key;
+    else txPicker.group = 'fav';
+  }
+  function pickerCatEditFormHtml() {
+    var c = txPicker && txPicker.editCatId ? catById(txPicker.editCatId) : null;
+    if (!c) return '';
+    var draft = txPicker.catEditDraft || {};
+    var list = store.categories.filter(function (x) { return x && x.active !== false; });
+    var parents = categoryParentOrder(list);
+    if (parents.indexOf(c.parent) < 0) parents.push(c.parent);
+    var curKind = catEffectiveKind(c);
+    var vParent = draft.parent != null ? draft.parent : c.parent;
+    var vName = draft.name != null ? draft.name : c.name;
+    var vKind = draft.kind != null ? draft.kind : curKind;
+    var vBook = draft.book != null ? draft.book : (c.bookId || '');
+    return '<div class="picker-cat-add-form picker-cat-edit-form" id="pickerCatEditForm" data-id="' + esc(c.id) + '">' +
+      '<div class="pc-edit-head"><b>✏️ 분류 수정</b>' +
+        '<button type="button" class="btn xs pc-icon-btn" data-action="cat-icon-edit" data-scope="cat" data-cat-id="' + esc(c.id) + '" title="아이콘 변경" aria-label="분류 아이콘 변경">' + esc(getCatEmoji(c)) + ' 아이콘 변경</button></div>' +
+      '<div class="field"><label for="pickerCatEditParent">대분류</label><input type="text" class="input" id="pickerCatEditParent" list="pickerCatEditParentList" maxlength="40" value="' + esc(vParent) + '" placeholder="예: 식비" autocomplete="off"><datalist id="pickerCatEditParentList">' + parents.map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('') + '</datalist></div>' +
+      '<div class="field"><label for="pickerCatEditName">분류 이름</label><input type="text" class="input" id="pickerCatEditName" maxlength="40" value="' + esc(vName) + '" placeholder="예: 사료·용품" autocomplete="off"></div>' +
+      '<div class="field"><label for="pickerCatEditKind">구분</label><select class="select" id="pickerCatEditKind">' + optionsHtml([['expense', '지출'], ['income', '수입'], ['transfer', '저축']], vKind) + '</select></div>' +
+      '<div class="field"><label for="pickerCatEditBook">가계부</label><select class="select" id="pickerCatEditBook">' + bookSelectOptionsHtml(vBook, '모든 가계부 공통') + '</select></div>' +
+      (txPicker.catEditErr ? '<div class="alert err picker-cat-err">' + esc(txPicker.catEditErr) + '</div>' : '') +
+      '<div class="row picker-cat-form-actions"><button type="button" class="btn sm" data-action="picker-cat-edit-cancel">취소</button><button type="button" class="btn sm primary" data-action="picker-cat-edit-save" data-id="' + esc(c.id) + '">저장</button></div>' +
+    '</div>';
+  }
+  function pickerCatDelBarHtml() {
+    var c = txPicker && txPicker.delId ? catById(txPicker.delId) : null;
+    if (!c) return '';
+    var u = pickerCategoryUsage(c.id);
+    var parts = [];
+    if (u.tx) parts.push('내역 ' + u.tx + '건');
+    if (u.rec) parts.push('고정금액 ' + u.rec + '건');
+    if (u.budget) parts.push('예산 ' + u.budget + '개');
+    var detail = parts.length
+      ? '이 분류를 쓰는 ' + parts.join(' · ') + '의 연결이 해제되고, 이 분류의 예산 항목은 삭제돼요. 내역·고정금액은 그대로 남아요.'
+      : '이 분류를 쓰는 내역·고정금액·예산이 없어요.';
+    return '<div class="picker-cat-del-bar" role="alertdialog" aria-label="분류 삭제 확인">' +
+      '<div class="pc-del-title">🗑 <b>' + esc(c.parent + ' · ' + c.name) + '</b> 분류를 삭제할까요?</div>' +
+      '<div class="pc-del-desc">' + esc(detail) + '</div>' +
+      '<div class="row pc-del-actions"><button type="button" class="btn sm" data-action="picker-cat-del-cancel">취소</button><button type="button" class="btn sm danger" data-action="picker-cat-del-confirm" data-id="' + esc(c.id) + '">삭제</button></div>' +
+    '</div>';
+  }
   function openTxPicker(type, form) {
     if (!form) return;
     if (document.activeElement && document.activeElement.blur) { try { document.activeElement.blur(); } catch (e) { /* ignore */ } }
     if (!form.id) form.id = 'txFormAuto';
     var selName = type === 'category' ? 'categoryId' : type === 'asset' ? 'assetId' : 'cardId';
     var sel = form.querySelector('select[name="' + selName + '"]');
-    txPicker = { type: type, formId: form.id, selected: sel ? sel.value : '', group: 'fav', edit: false, directOpen: false, directValue: '', catAddOpen: false };
+    txPicker = { type: type, formId: form.id, selected: sel ? sel.value : '', group: 'fav', edit: false, directOpen: false, directValue: '', catAddOpen: false, editCatId: '', delId: '', catEditErr: '', catEditDraft: null, scrollTopReset: false };
     var ex = byId('txPickerBackdrop');
     if (ex) ex.remove();
     var wrap = document.createElement('div');
@@ -8269,13 +8366,15 @@
     });
     h += '</div>';
     h += '<div class="picker-items-wrap">';
-    if (txPicker.edit) h += '<div class="picker-edit-hint">' + (txPicker.type === 'category' ? '⭐ 즐겨찾기 · ↑↓ 로 그룹/분류 순서 변경' : '⭐ 를 눌러 즐겨찾기에 추가·해제하세요') + '</div>';
+    if (txPicker.edit) h += '<div class="picker-edit-hint">' + (txPicker.type === 'category' ? '⭐ 즐겨찾기 · ↑↓ 순서 · ✏️ 수정 · 🗑 삭제' : '⭐ 를 눌러 즐겨찾기에 추가·해제하세요') + '</div>';
     if (txPicker.edit && txPicker.type === 'category') {
       h += '<button type="button" class="btn sm primary picker-cat-add-btn" data-action="picker-cat-add">＋ 분류 추가</button>';
       if (txPicker.catAddOpen) h += pickerCatAddFormHtml();
+      if (txPicker.editCatId) h += pickerCatEditFormHtml();
+      if (txPicker.delId) h += pickerCatDelBarHtml();
     }
     if (!cur.items.length) {
-      h += '<div class="picker-empty">' + (cur.key === 'fav' ? '⭐ 북마크를 눌러 즐겨찾기에 추가해 보세요.' : '항목이 없습니다.') + '</div>';
+      h += '<div class="picker-empty">' + (cur.key === 'fav' ? '⭐ 북마크를 눌러 즐겨찾기에 추가해 보세요.' : (txPicker.edit && txPicker.type === 'category' ? '분류가 없습니다. 위의 ＋ 분류 추가로 만들 수 있어요.' : '항목이 없습니다.')) + '</div>';
     } else {
       h += '<div class="picker-grid">';
       cur.items.forEach(function (it, idxIt) {
@@ -8284,17 +8383,23 @@
         var pill = txPicker.type === 'category' ? (it.kind === 'income' ? '수입' : '지출') : txPicker.type === 'asset' ? '자산' : '카드';
         var nm = txPicker.type === 'category' ? (it.emoji + ' ' + it.name) : it.name;
         var canItemMove = txPicker.edit && txPicker.type === 'category' && cur.key !== 'fav';
-        h += '<div class="pick-card' + (sel ? ' sel' : '') + '" role="button" tabindex="0" data-action="picker-pick" data-value="' + esc(it.value) + '" aria-pressed="' + (sel ? 'true' : 'false') + '">' +
+        var canCatTool = txPicker.edit && txPicker.type === 'category';
+        h += '<div class="pick-card' + (sel ? ' sel' : '') + (canCatTool && txPicker.editCatId === it.value ? ' editing' : '') + (canCatTool && txPicker.delId === it.value ? ' del-arm' : '') + '" role="button" tabindex="0" data-action="picker-pick" data-value="' + esc(it.value) + '" aria-pressed="' + (sel ? 'true' : 'false') + '">' +
           '<div class="pick-card-top">' +
             '<button type="button" class="pick-star' + (fav ? ' on' : '') + '" data-action="picker-fav" data-key="' + esc(pickerFavKey(it)) + '" aria-label="즐겨찾기" aria-pressed="' + (fav ? 'true' : 'false') + '">' + (fav ? '★' : '☆') + '</button>' +
             '<span class="pick-group-name">' + esc(it.group) + '</span>' +
             '<span class="pick-pill">' + pill + '</span>' +
           '</div>' +
           '<div class="pick-card-name">' + esc(nm) + '</div>' +
-          (canItemMove ? '<div class="pick-order-tools">' +
+          (canCatTool ? '<div class="pick-order-tools pick-cat-tools">' +
+            '<button type="button" class="pick-tool-btn' + (txPicker.editCatId === it.value ? ' active' : '') + '" data-action="picker-cat-edit" data-id="' + esc(it.value) + '" aria-label="분류 수정" title="수정">✏️</button>' +
+            (canItemMove ? '<button type="button" class="pick-order-btn" data-action="picker-item-up" data-id="' + esc(it.value) + '"' + (idxIt === 0 ? ' disabled' : '') + ' aria-label="분류 위로">↑</button>' +
+            '<button type="button" class="pick-order-btn" data-action="picker-item-down" data-id="' + esc(it.value) + '"' + (idxIt === cur.items.length - 1 ? ' disabled' : '') + ' aria-label="분류 아래로">↓</button>' : '') +
+            '<button type="button" class="pick-tool-btn danger' + (txPicker.delId === it.value ? ' active' : '') + '" data-action="picker-cat-del" data-id="' + esc(it.value) + '" aria-label="분류 삭제" title="삭제">🗑</button>' +
+          '</div>' : (canItemMove ? '<div class="pick-order-tools">' +
             '<button type="button" class="pick-order-btn" data-action="picker-item-up" data-id="' + esc(it.value) + '"' + (idxIt === 0 ? ' disabled' : '') + ' aria-label="분류 위로">↑</button>' +
             '<button type="button" class="pick-order-btn" data-action="picker-item-down" data-id="' + esc(it.value) + '"' + (idxIt === cur.items.length - 1 ? ' disabled' : '') + ' aria-label="분류 아래로">↓</button>' +
-          '</div>' : '') +
+          '</div>' : '')) +
         '</div>';
       });
       h += '</div>';
@@ -8309,7 +8414,8 @@
     var nextGroupsEl = el.querySelector('.picker-groups');
     var nextItemsEl = el.querySelector('.picker-items-wrap');
     if (nextGroupsEl) nextGroupsEl.scrollTop = prevGroupsScroll;
-    if (nextItemsEl) nextItemsEl.scrollTop = (txPicker.renderedGroup !== cur.key) ? 0 : prevItemsScroll;
+    if (nextItemsEl) nextItemsEl.scrollTop = (txPicker.renderedGroup !== cur.key || txPicker.scrollTopReset) ? 0 : prevItemsScroll;
+    txPicker.scrollTopReset = false;
     txPicker.renderedGroup = cur.key;
   }
   function syncTxFieldLabels(form) {
@@ -9628,6 +9734,23 @@
       refreshSettleDrillIfOpen();
     }
   }
+  function refreshOpenPickerAfterCatIconChange() {
+    if (!txPicker || txPicker.type !== 'category') return;
+    refreshTxPickerFormCategory({});
+    renderTxPicker();
+  }
+  // 분류 선택 팝업의 인라인 수정 폼에서 아이콘 변경을 열기 전에 입력 중인 값을 잃지 않게 임시 보관한다.
+  function stashPickerCatEditDraft() {
+    if (!txPicker || txPicker.type !== 'category' || !txPicker.editCatId) return;
+    var pEl = byId('pickerCatEditParent'), nEl = byId('pickerCatEditName'), kEl = byId('pickerCatEditKind'), bEl = byId('pickerCatEditBook');
+    if (!pEl && !nEl) return;
+    txPicker.catEditDraft = {
+      parent: pEl ? pEl.value : null,
+      name: nEl ? nEl.value : null,
+      kind: kEl ? kEl.value : null,
+      book: bEl ? bEl.value : null
+    };
+  }
   function applyCatIconSelection(val) {
     if (!catIconPicker) return;
     var p = catIconPicker;
@@ -9650,6 +9773,7 @@
     closeCatIconPicker();
     renderApp();
     refreshDrillAfterCatIcon(flags);
+    refreshOpenPickerAfterCatIconChange();
     toast(label + ' ' + clean + ' 변경 완료', 'ok');
   }
   function resetCatIconSelection() {
@@ -9670,6 +9794,7 @@
     closeCatIconPicker();
     renderApp();
     refreshDrillAfterCatIcon(flags);
+    refreshOpenPickerAfterCatIconChange();
     var c2 = wasCatId ? catById(wasCatId) : null;
     var label = wasScope === 'parent' ? (wasParent + ' 대분류 아이콘') : ((c2 ? (c2.parent + ' · ' + c2.name) : wasParent) + ' 아이콘');
     toast(label + ' 기본값 복원 완료', 'ok');
@@ -11863,7 +11988,7 @@
         break;
       }
       case 'picker-group':
-        if (txPicker) { txPicker.group = el.dataset.group || 'fav'; txPicker.catAddOpen = false; txPicker.directOpen = false; renderTxPicker(); }
+        if (txPicker) { txPicker.group = el.dataset.group || 'fav'; txPicker.catAddOpen = false; txPicker.directOpen = false; txPicker.editCatId = ''; txPicker.delId = ''; txPicker.catEditErr = ''; txPicker.catEditDraft = null; txPicker.scrollTopReset = true; renderTxPicker(); }
         break;
       case 'picker-pick':
         if (txPicker) { txPicker.selected = el.dataset.value || ''; renderTxPicker(); }
@@ -11872,8 +11997,92 @@
         if (txPicker) { togglePickerFav(txPicker.type, el.dataset.key || ''); renderTxPicker(); }
         break;
       case 'picker-edit':
-        if (txPicker) { txPicker.edit = !txPicker.edit; if (!txPicker.edit) txPicker.catAddOpen = false; renderTxPicker(); }
+        if (txPicker) {
+          txPicker.edit = !txPicker.edit;
+          if (!txPicker.edit) { txPicker.catAddOpen = false; txPicker.editCatId = ''; txPicker.delId = ''; txPicker.catEditErr = ''; txPicker.catEditDraft = null; }
+          txPicker.scrollTopReset = true;
+          renderTxPicker();
+        }
         break;
+      case 'picker-cat-edit': {
+        if (!txPicker || txPicker.type !== 'category') break;
+        var pceId = el.dataset.id || '';
+        if (!catById(pceId)) break;
+        txPicker.editCatId = (txPicker.editCatId === pceId) ? '' : pceId;
+        txPicker.delId = ''; txPicker.catAddOpen = false; txPicker.catEditErr = ''; txPicker.catEditDraft = null;
+        txPicker.scrollTopReset = true;
+        renderTxPicker();
+        break;
+      }
+      case 'picker-cat-edit-cancel':
+        if (txPicker) { txPicker.editCatId = ''; txPicker.catEditErr = ''; txPicker.catEditDraft = null; renderTxPicker(); }
+        break;
+      case 'picker-cat-edit-save': {
+        if (!txPicker || txPicker.type !== 'category') break;
+        var pcsId = el.dataset.id || txPicker.editCatId || '';
+        var pcsCat = catById(pcsId);
+        if (!pcsCat) break;
+        var eParentEl = byId('pickerCatEditParent'), eNameEl = byId('pickerCatEditName'), eKindEl = byId('pickerCatEditKind'), eBookEl = byId('pickerCatEditBook');
+        var eParentVal = String(eParentEl ? eParentEl.value : '').trim();
+        var eNameVal = String(eNameEl ? eNameEl.value : '').trim();
+        if (!eParentVal || !eNameVal) { txPicker.catEditErr = '대분류와 분류 이름을 모두 입력해 주세요.'; renderTxPicker(); break; }
+        var eBookVal = eBookEl ? (String(eBookEl.value || '') || null) : (pcsCat.bookId || null);
+        var eKindVal = eKindEl ? String(eKindEl.value || 'expense') : catEffectiveKind(pcsCat);
+        var eDup = store.categories.some(function (x) { return x && x.id !== pcsCat.id && x.parent === eParentVal && x.name === eNameVal && (x.bookId || null) === eBookVal; });
+        if (eDup) { txPicker.catEditErr = '같은 이름의 분류가 이미 있습니다.'; renderTxPicker(); break; }
+        var eParentIsSav = (eParentVal === SAVINGS_PARENT || eKindVal === 'transfer');
+        if (eParentIsSav) eKindVal = 'transfer';
+        var eOldKeys = pickerAllGroups().map(function (g) { return g.key; });
+        var eOldGroup = txPicker.group;
+        // 분류 관리(분류 수정 폼)와 같은 규칙으로 저장한다.
+        pcsCat.parent = eParentVal;
+        pcsCat.name = eNameVal;
+        pcsCat.kind = eKindVal;
+        pcsCat.savings = eParentIsSav ? true : !!pcsCat.savings;
+        pcsCat.bookId = eBookVal;
+        persist();
+        txPicker.editCatId = ''; txPicker.catEditErr = ''; txPicker.catEditDraft = null;
+        txPicker.group = eParentVal;
+        refreshTxPickerFormCategory({ affectedId: pcsCat.id });
+        pickerFixGroupAfterMutation(eOldKeys, eOldGroup);
+        renderApp();
+        txPicker.scrollTopReset = true;
+        renderTxPicker();
+        toast('분류 “' + eParentVal + ' · ' + eNameVal + '”를 수정했습니다', 'ok');
+        break;
+      }
+      case 'picker-cat-del': {
+        if (!txPicker || txPicker.type !== 'category') break;
+        var pcdId = el.dataset.id || '';
+        if (!catById(pcdId)) break;
+        txPicker.delId = pcdId; txPicker.editCatId = ''; txPicker.catAddOpen = false; txPicker.catEditErr = ''; txPicker.catEditDraft = null;
+        txPicker.scrollTopReset = true;
+        renderTxPicker();
+        break;
+      }
+      case 'picker-cat-del-cancel':
+        if (txPicker) { txPicker.delId = ''; renderTxPicker(); }
+        break;
+      case 'picker-cat-del-confirm': {
+        if (!txPicker || txPicker.type !== 'category') break;
+        var pcdId2 = el.dataset.id || txPicker.delId || '';
+        var pcdCat = catById(pcdId2);
+        if (!pcdCat) break;
+        var pcdBefore = pickerAllGroups();
+        var pcdOldKeys = pcdBefore.map(function (g) { return g.key; });
+        var pcdOldGroup = txPicker.group;
+        var pcdWasSelected = txPicker.selected === pcdId2;
+        applyCategoryDelete(pcdId2);
+        if (pcdWasSelected) txPicker.selected = '';
+        persist();
+        txPicker.delId = '';
+        refreshTxPickerFormCategory({ clearedId: pcdId2 });
+        pickerFixGroupAfterMutation(pcdOldKeys, pcdOldGroup);
+        renderApp();
+        renderTxPicker();
+        toast('분류 “' + pcdCat.parent + ' · ' + pcdCat.name + '”를 삭제했습니다', 'ok');
+        break;
+      }
       case 'picker-group-up':
         if (movePickerCategoryGroup(-1, el.dataset.group || '')) { renderTxPicker(); toast('분류 그룹 순서를 변경했습니다', 'ok'); }
         break;
@@ -11887,7 +12096,7 @@
         if (movePickerCategoryItem(el.dataset.id || '', 1)) renderTxPicker();
         break;
       case 'picker-cat-add':
-        if (txPicker) { txPicker.catAddOpen = !txPicker.catAddOpen; renderTxPicker(); }
+        if (txPicker) { txPicker.catAddOpen = !txPicker.catAddOpen; txPicker.editCatId = ''; txPicker.delId = ''; txPicker.catEditErr = ''; txPicker.catEditDraft = null; txPicker.scrollTopReset = true; renderTxPicker(); }
         break;
       case 'picker-cat-add-cancel':
         if (txPicker) { txPicker.catAddOpen = false; renderTxPicker(); }
@@ -11923,6 +12132,7 @@
         }
         persist();
         txPicker.catAddOpen = false;
+        txPicker.editCatId = ''; txPicker.delId = ''; txPicker.catEditErr = ''; txPicker.catEditDraft = null;
         txPicker.group = parentName;
         txPicker.selected = newCat.id;
         renderTxPicker();
@@ -12400,6 +12610,7 @@
         } else {
           var iconCat = el.dataset.catId ? catById(el.dataset.catId) : null;
           if (!iconCat) { toast('분류가 없는 항목은 아이콘을 바꿀 수 없어요'); break; }
+          stashPickerCatEditDraft();
           openCatIconPicker({ catId: iconCat.id, parent: iconCat.parent, scope: 'cat' });
         }
         break;
@@ -12451,10 +12662,7 @@
         var cc = catById(cid);
         if (!cc) break;
         confirmDialog('분류 삭제', '<b>' + esc(cc.parent + ' · ' + cc.name) + '</b> 분류를 삭제할까요?<br><span class="muted">이 분류를 쓰는 거래·고정금액의 분류만 비워지고, 이 분류의 예산 항목은 삭제됩니다.</span>', '삭제', function () {
-          store.categories = store.categories.filter(function (x) { return x.id !== cid; });
-          store.transactions.forEach(function (t) { if (t.categoryId === cid) t.categoryId = null; });
-          store.recurring.forEach(function (r) { if (r.categoryId === cid) r.categoryId = null; });
-          store.budgets = store.budgets.filter(function (b) { return b.categoryId !== cid; });
+          applyCategoryDelete(cid);
           persist(); closeModal(); renderApp(); toast('분류를 삭제했습니다', 'ok');
         }, true);
         break;
