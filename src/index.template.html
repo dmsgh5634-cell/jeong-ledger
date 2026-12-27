@@ -6,13 +6,15 @@
 <meta name="theme-color" content="#2563EB">
 <meta name="description" content="정가계부 — 가족·룸메와 함께 쓰는 무료 멀티유저 실시간 동기화 가계부 (Supabase)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- iOS 26+ 홈 화면 웹앱의 상단 흐림(Liquid Glass 'scroll edge effect') 방지 —
+     상태바 스타일 메타 태그를 두면 페이지가 상태바 밑까지 올라가 시스템이 상단을 흰 유리처럼 흐리게 덮는다.
+     그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 이 상태바를 히어로 블루로 칠한다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=8">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=8">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=8">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=8">
-<link rel="manifest" href="manifest.webmanifest?v=8">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=9">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=9">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=9">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=9">
+<link rel="manifest" href="manifest.webmanifest?v=9">
 <title>정가계부 — 가족·룸메와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -1572,7 +1574,7 @@ a{color:var(--brand)}
 /* ---------- 본문 여백 · 요약 바 ---------- */
 .view-root{padding:14px 14px calc(120px + env(safe-area-inset-bottom,0px)) !important}
 @media (min-width:1024px){ .view-root{padding:18px 28px 64px !important} }
-.view-root.v-home,.view-root.v-analysis,.view-root.v-savings{max-width:1000px;margin:0 auto;width:100%}
+.view-root.v-home,.view-root.v-analysis,.view-root.v-savings,.view-root.v-usage{max-width:1000px;margin:0 auto;width:100%}
 .view-root.v-home{padding-top:0 !important}
 @media (min-width:1024px){ .view-root.v-calendar,.view-root.v-daily{max-width:1240px;margin:0 auto;width:100%} }
 .summary-wrap{padding:0 14px 10px !important;margin-top:-20px;position:relative;z-index:60}
@@ -1965,10 +1967,29 @@ html{background-color:#F3F6FB}
   .hero-updated{font-size:9.5px;margin-left:4px}
   .hs-v{font-size:12px}
 }
+/* ============================================================================
+   v9 — 상단 상태바 흐림 제거 · 카테고리별 지출 2단 토글(분류그룹/분류) · 사용 탭
+   ============================================================================ */
+/* iOS 26+ 홈 화면 웹앱: 상태바 영역을 WebKit '색 확장(color extension)'으로 칠하는 보이지 않는 11px 스트립.
+   - 빈 요소 + background-clip:text → 화면에는 아무것도 그리지 않지만 WebKit 은 이 색을 상태바 배경으로 읽는다.
+   - 높이 10px 초과 · 전체 너비 · position:fixed · 최상단 z-index 가 WebKit 판정 조건.
+   - 색은 히어로 상단 블루(#3B82F6)라 상태바 → 히어로가 끊김 없이 이어져 보인다. */
+.ios-top-strip{display:none}
+@supports (-webkit-touch-callout:none){
+  .ios-top-strip{display:block;position:fixed;top:0;left:0;right:0;height:11px;z-index:2147483647;pointer-events:none;background-color:#3B82F6;-webkit-background-clip:text;background-clip:text}
+}
+/* 홈 달력 부제목 — 한 줄 고정(절대 줄바꿈 없음, 320px 에서는 글자만 살짝 작게) */
+.home-cal-card .cal-v5-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(10px,3.05vw,12px);letter-spacing:-.01em;max-width:100%}
+/* 분석 — 카테고리별 지출 분류그룹/분류 토글 */
+.an-unit-seg{margin:0 0 14px}
+.an-unit-seg button{padding:7px 8px}
 
 </style>
 </head>
 <body>
+
+<!-- iOS 26+ 홈 화면 웹앱 상태바 색 확장용(화면에 그려지지 않는 11px 스트립 · v9) -->
+<div class="ios-top-strip" id="iosTopStrip" aria-hidden="true"></div>
 
 <div id="loginRoot"></div>
 <div id="onboardingRoot" hidden></div>

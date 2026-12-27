@@ -156,9 +156,9 @@
   // ---- 모바일 홈/탭 개편용 상수 · 헬퍼 ----
   var HOME_TAB_VIEWS = ['calendar', 'daily', 'assets', 'cards', 'budgets'];
   var HOME_ACTIVE_VIEWS = ['calendar', 'daily', 'assets', 'cards', 'budgets', 'search'];
-  // v5 UI 리뉴얼 — 주 메뉴 4탭(홈 · 분석 · 절약 · 내역)과 블루 히어로를 쓰는 화면들
-  var MAIN_TABS = ['home', 'overview', 'analysis', 'savings', 'calendar', 'daily'];
-  var HERO_MONTH_VIEWS = ['home', 'overview', 'analysis', 'savings', 'calendar', 'daily', 'assets', 'cards', 'budgets', 'stats', 'tags'];
+  // v9 UI — 주 메뉴 5탭(홈 · 요약 · 분석 · 사용 · 절약)과 블루 히어로를 쓰는 화면들
+  var MAIN_TABS = ['home', 'overview', 'analysis', 'usage', 'savings', 'calendar', 'daily'];
+  var HERO_MONTH_VIEWS = ['home', 'overview', 'analysis', 'usage', 'savings', 'calendar', 'daily', 'assets', 'cards', 'budgets', 'stats', 'tags'];
   function isHomeGroupView() { return HOME_TAB_VIEWS.indexOf(ui && ui.view) >= 0; }
   function shortMonthLabel(mk) { var p = String(mk).split('-'); return String(p[0]).slice(-2) + '년 ' + Number(p[1]) + '월'; }
   function rangeLabel(range) {
@@ -1187,11 +1187,12 @@
     screen: 'login',
     loginTab: 'supabase',
     view: 'home',
-    anCat: '',              // 분석 — 트리맵/카테고리에서 고른 분류 필터
+    anCat: '',              // 분석 — 트리맵/카테고리에서 고른 분류 필터 ('grp:식비' = 분류그룹 필터)
+    anLevel: 'cat',         // 분석 — 카테고리별 지출 보기 단위 ('group' = 분류그룹 / 'cat' = 분류)
     anDonutOpen: false,     // 분석 — 도넛·분류그룹(기존 통계) 펼침
     savingPlan: null,       // 절약 — 다음 달 개선안 계산 결과 { mk, bookId, data }
     savingSummaryOn: false, // 절약 — 자동 월간 요약 펼침
-    cardUsageShowZero: false, // 절약 — 카드별 사용량에서 0원 카드 펼침
+    cardUsageShowZero: false, // 사용 — 카드별 사용량에서 0원 카드 펼침
     settingsTab: '',
     smsSetupOs: 'ios',
     masterTab: 'categories',
@@ -3266,9 +3267,9 @@
     });
     h += '</div>';
     h += '<button type="button" class="btn primary side-add" id="sideQuickAdd" data-action="quick-tx"><span aria-hidden="true">＋</span> 내역 추가</button>';
-    // 주 메뉴 4탭 (모바일 하단 pill 과 같음)
+    // 주 메뉴 5탭 (모바일 하단 pill 과 같음)
     h += '<div class="side-group"><div class="side-title">메뉴</div>';
-    [['home', 'home', '홈'], ['overview', 'report', '요약'], ['analysis', 'stats', '분석'], ['savings', 'piggy', '절약']].forEach(function (m) {
+    [['home', 'home', '홈'], ['overview', 'report', '요약'], ['analysis', 'stats', '분석'], ['usage', 'card', '사용'], ['savings', 'piggy', '절약']].forEach(function (m) {
       var act = (ui.view === m[0]);
       h += '<button type="button" class="side-item side-main' + (act ? ' active' : '') + '" data-action="nav" data-view="' + m[0] + '"><span class="ic">' + svgIcon(m[1]) + '</span><span>' + m[2] + '</span></button>';
     });
@@ -3399,6 +3400,7 @@
       ['home', 'home', '홈'],
       ['overview', 'report', '요약'],
       ['analysis', 'stats', '분석'],
+      ['usage', 'card', '사용'],
       ['savings', 'piggy', '절약']
     ];
     var h = '<div class="bn-pill" role="tablist" aria-label="주 메뉴">';
@@ -3419,7 +3421,7 @@
   function renderSummary() {
     var bar = byId('summaryBar');
     if (!bar) return;
-    if (ui.view === 'home' || ui.view === 'overview' || ui.view === 'analysis' || ui.view === 'savings') { bar.innerHTML = ''; bar.hidden = true; return; }
+    if (ui.view === 'home' || ui.view === 'overview' || ui.view === 'analysis' || ui.view === 'usage' || ui.view === 'savings') { bar.innerHTML = ''; bar.hidden = true; return; }
     if (!isHomeGroupView()) { bar.innerHTML = ''; bar.hidden = true; return; }
     bar.hidden = false;
     var range = periodRange(ui.month);
@@ -3979,7 +3981,7 @@
     opt = opt || {};
     var m = buildCalendarModel();
     var head = opt.home
-      ? '<div class="v-card-head cal-v5-head"><span class="v-ic">' + svgIcon('cal') + '</span><div><h3>달력</h3><p class="v-sub">' + esc(m.monthFull) + ' · 좌우로 밀면 달 이동 · 날짜를 누르면 아래에 내역</p></div></div>'
+      ? '<div class="v-card-head cal-v5-head"><span class="v-ic">' + svgIcon('cal') + '</span><div style="min-width:0"><h3>달력</h3><p class="v-sub cal-v5-sub">좌우로 밀면 달 이동 · 날짜를 누르면 아래에 내역</p></div></div>'
       : '<div class="cal-pc-head"><div class="cal-pc-title">' + esc(m.monthFull) + '</div><div class="cal-pc-sub">날짜를 클릭하면 오른쪽에 그 날의 상세 내역이 열립니다</div></div>';
     var cls = opt.home ? 'v-card home-cal-card' : 'card cal-card';
     var idAttr = opt.home ? ' id="homeCalCard"' : '';
@@ -7212,7 +7214,7 @@
   // 17.4 v5 UI 리뉴얼 — 홈 · 분석 · 절약 · 내역 · 더보기 · 히어로
   //   · 모든 정리·개선안 계산은 이 기기 안에서 하는 무료 규칙 기반(외부 AI API 호출 없음)
   // ===========================================================================
-  var VIEW_TITLES = { settings: '더보기', search: '검색', assets: '자산', cards: '카드 · 복지카드', budgets: '예산', stats: '통계', tags: '보고서', home: '홈', analysis: '분석', savings: '절약', calendar: '내역', daily: '내역' };
+  var VIEW_TITLES = { settings: '더보기', search: '검색', assets: '자산', cards: '카드 · 복지카드', budgets: '예산', stats: '통계', tags: '보고서', home: '홈', overview: '요약', analysis: '분석', usage: '사용', savings: '절약', calendar: '내역', daily: '내역' };
   var MEMBER_COLORS = ['#2563EB', '#F97316', '#8B5CF6', '#10B981', '#0EA5E9'];
   var TREEMAP_COLORS = ['#1E3A8A', '#1E40AF', '#1D4ED8', '#2563EB', '#3B82F6', '#4F86F7', '#6B9BF5', '#8BB2F2'];
   var HM_DAYS = [1, 2, 3, 4, 5, 6, 0];
@@ -7479,32 +7481,78 @@
     }
   }
 
+  // ---- 분석: 분류그룹 / 분류 단위 헬퍼 ----
+  function anParentName(t) {
+    var c = t && t.categoryId ? catById(t.categoryId) : null;
+    return c ? c.parent : '미분류';
+  }
+  function anIsGroupFilter(filter) { return String(filter || '').indexOf('grp:') === 0; }
+  function anFilterMatches(t, filter) {
+    if (!filter) return true;
+    if (anIsGroupFilter(filter)) return anParentName(t) === filter.slice(4);
+    return expenseCatInfo(t).key === filter;
+  }
+  function expenseByGroup(txns) {
+    var map = {}, list = [];
+    txns.forEach(function (t) {
+      if (t.kind !== 'expense') return;
+      var p = anParentName(t);
+      var key = 'grp:' + p;
+      if (!map[key]) {
+        map[key] = { key: key, name: p, parent: p, emoji: PARENT_EMOJI[p] || '📌', amount: 0, count: 0, txns: [] };
+        list.push(map[key]);
+      }
+      map[key].amount += Number(t.amount) || 0;
+      map[key].count += 1;
+      map[key].txns.push(t);
+    });
+    list.sort(function (a, b) { return b.amount - a.amount; });
+    return list;
+  }
+
   // ---- 분석 탭 ----
   function viewAnalysis() {
     var mk = ui.month;
     var range = periodRange(mk);
     var all = txnsFor(ui.bookId, range.from, range.to);
     var exp = all.filter(function (t) { return t.kind === 'expense'; });
+    var anLevel = ui.anLevel === 'group' ? 'group' : 'cat';
     var catFilter = ui.anCat || '';
-    var filtered = catFilter ? exp.filter(function (t) { return expenseCatInfo(t).key === catFilter; }) : exp;
+    // 필터가 현재 보기 단위와 다르면(예: 분류 필터인데 분류그룹 보기) 풀어 준다
+    if (catFilter && (anIsGroupFilter(catFilter) !== (anLevel === 'group'))) catFilter = '';
+    var filtered = catFilter ? exp.filter(function (t) { return anFilterMatches(t, catFilter); }) : exp;
     var h = '';
     var fname = '';
+    var searchCat = '';
+    var canSearch = true;
     if (catFilter) {
-      var fc = catFilter !== '__none__' ? catById(catFilter) : null;
-      fname = fc ? fc.name : '미분류';
-      h += '<div class="an-filter" id="anFilterBar"><span data-cat="' + esc(catFilter) + '">「' + esc(fname) + '」 분류만 보고 있어요</span><div class="anf-btns">' +
-        '<button type="button" data-action="an-cat-search" data-cat="' + esc(catFilter) + '">내역에서 보기</button>' +
+      if (anLevel === 'group') {
+        fname = catFilter.slice(4);
+        searchCat = 'parent:' + fname;
+        if (fname === '미분류') canSearch = false; // 검색 화면에는 '미분류만' 필터가 없음
+      } else {
+        var fc = catFilter !== '__none__' ? catById(catFilter) : null;
+        fname = fc ? fc.name : '미분류';
+        searchCat = catFilter;
+      }
+      h += '<div class="an-filter" id="anFilterBar"><span data-cat="' + esc(catFilter) + '">「' + esc(fname) + '」 ' + (anLevel === 'group' ? '분류그룹만' : '분류만') + ' 보고 있어요</span><div class="anf-btns">' +
+        (canSearch ? '<button type="button" data-action="an-cat-search" data-cat="' + esc(searchCat) + '">내역에서 보기</button>' : '') +
         '<button type="button" data-action="an-clear-cat">✕ 전체 보기</button></div></div>';
     }
 
-    // 1) 카테고리별 지출 — 단일 파랑 가로 막대 (구성원 색 분할/범례 없음)
-    var cats = expenseByCategory(filtered);
+    // 1) 카테고리별 지출 — 분류그룹 / 분류 2단 토글 · 단일 파랑 가로 막대 (구성원 색 분할/범례 없음)
+    var cats = anLevel === 'group' ? expenseByGroup(filtered) : expenseByCategory(filtered);
     var maxCat = cats.length ? cats[0].amount : 0;
-    h += '<div class="v-card" id="anCatCard"><div class="v-card-head"><span class="v-ic">' + svgIcon('list') + '</span><div><h3>카테고리별 지출</h3><p class="v-sub">' + (catFilter ? '선택한 분류를 다시 누르면 전체로 돌아가요' : '이번 달 지출을 분류별로 나눠 봤어요 · 분류를 누르면 월별 그래프') + '</p></div></div>';
+    var unitLbl = anLevel === 'group' ? '분류그룹' : '분류';
+    h += '<div class="v-card" id="anCatCard"><div class="v-card-head"><span class="v-ic">' + svgIcon('list') + '</span><div><h3>카테고리별 지출</h3><p class="v-sub">' + (catFilter ? ('선택한 ' + unitLbl + '을 다시 누르면 전체로 돌아가요') : (anLevel === 'group' ? '이번 달 지출을 분류그룹으로 묶어 봤어요 · 분류그룹을 누르면 월별 그래프' : '이번 달 지출을 분류별로 나눠 봤어요 · 분류를 누르면 월별 그래프')) + '</p></div></div>' +
+      '<div class="seg an-unit-seg" role="tablist" aria-label="분류 단위" id="anUnitSeg">' +
+        '<button type="button" class="' + (anLevel === 'group' ? 'active' : '') + '" role="tab" aria-selected="' + (anLevel === 'group' ? 'true' : 'false') + '" data-action="an-level" data-val="group">분류그룹</button>' +
+        '<button type="button" class="' + (anLevel === 'cat' ? 'active' : '') + '" role="tab" aria-selected="' + (anLevel === 'cat' ? 'true' : 'false') + '" data-action="an-level" data-val="cat">분류</button>' +
+      '</div>';
     if (!cats.length) {
       h += '<div class="tmap-empty">이번 달 지출 내역이 없어요.</div>';
     } else {
-      h += '<div class="an-cat-list" id="anCatList">';
+      h += '<div class="an-cat-list" id="anCatList" data-level="' + anLevel + '">';
       cats.forEach(function (c) {
         var w = maxCat > 0 ? Math.max(3, c.amount / maxCat * 100) : 0;
         var isAct = catFilter === c.key;
@@ -7519,13 +7567,13 @@
       if (catFilter && cats.length) {
         var c0 = cats[0];
         var rows = c0.txns.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).sort(byTimeAsc);
-        h += '<div class="an-drill" id="anCatDrill"><div class="an-drill-head"><span>' + c0.count + '건 · ' + fmtWon(c0.amount) + '</span><button type="button" class="btn xs" data-action="an-cat-search" data-cat="' + esc(c0.key) + '">검색으로 보기</button></div>' +
+        h += '<div class="an-drill" id="anCatDrill"><div class="an-drill-head"><span>' + c0.count + '건 · ' + fmtWon(c0.amount) + '</span>' + (canSearch ? '<button type="button" class="btn xs" data-action="an-cat-search" data-cat="' + esc(searchCat) + '">검색으로 보기</button>' : '') + '</div>' +
           '<div class="tx-list">' + rows.slice(0, 30).map(function (t) { return txItemHtml(t, { showDate: true, showBook: isAllBooks(ui.bookId) }); }).join('') + '</div></div>';
       }
     }
     h += '</div>';
 
-    // 2) 날짜별 지출(전체) ↔ 월별 지출(분류 선택) — 단일 파랑 세로 막대
+    // 2) 날짜별 지출(전체) ↔ 월별 지출(분류그룹/분류 선택) — 단일 파랑 세로 막대
     if (catFilter) {
       var mList = [];
       for (var mi = 5; mi >= 0; mi--) mList.push(addMonths(mk, -mi));
@@ -7533,14 +7581,14 @@
         var mr = periodRange(m);
         return txnsFor(ui.bookId, mr.from, mr.to).reduce(function (sum, t) {
           if (t.kind !== 'expense') return sum;
-          if (expenseCatInfo(t).key !== catFilter) return sum;
+          if (!anFilterMatches(t, catFilter)) return sum;
           return sum + (Number(t.amount) || 0);
         }, 0);
       });
       var mMax = Math.max.apply(null, mTotals.concat([0]));
       var mStartL = Number(mList[0].slice(5, 7)) + '월';
       var mEndL = Number(mList[mList.length - 1].slice(5, 7)) + '월';
-      h += '<div class="v-card" id="anDailyCard" data-chart="month"><div class="v-card-head"><span class="v-ic">' + svgIcon('cal') + '</span><div><h3>월별 지출</h3><p class="v-sub">' + esc(fname) + ' · 최근 6개월(' + mStartL + ' ~ ' + mEndL + ') · 막대를 누르면 그 달로 이동해요</p></div></div>';
+      h += '<div class="v-card" id="anDailyCard" data-chart="month"><div class="v-card-head"><span class="v-ic">' + svgIcon('cal') + '</span><div><h3>월별 지출</h3><p class="v-sub">' + esc(anLevel === 'group' ? fname + ' 분류그룹' : fname) + ' · 최근 6개월(' + mStartL + ' ~ ' + mEndL + ') · 막대를 누르면 그 달로 이동해요</p></div></div>';
       if (!mMax) {
         h += '<div class="tmap-empty">최근 6개월 동안 이 분류의 지출이 없어요.</div>';
       }
@@ -7701,13 +7749,34 @@
       '<path d="M72 46v12M66 52h12" stroke="#059669" stroke-width="3" stroke-linecap="round"/>' +
     '</svg>';
   }
-  function viewSavings() {
+  // ---- 사용 탭: 복지카드 잔여 한도(맨 위) → 카드별 사용량 ----
+  function viewUsage() {
     var mk = ui.month;
     var range = periodRange(mk);
-    var txns = txnsFor(ui.bookId, range.from, range.to);
     var h = '';
 
-    // 1) 카드별 사용량 — 이번 달 카드별 결제 합계 + 실적 목표 게이지 (복지카드 잔여 한도 바로 위)
+    // 1) 복지카드 잔여 한도 — 게이지는 '남은 양'을 그린다(쓸수록 줄어듦). 복지카드 설정이 있을 때만 표시
+    var wfCards = (store.cards || []).filter(function (c) { return c && c.active !== false && welfareConfigFor(c); });
+    if (wfCards.length) {
+      h += '<div class="v-card" id="svWelfareCard"><div class="v-card-head"><span class="v-ic">' + svgIcon('card') + '</span><div><h3>복지카드 잔여 한도</h3><p class="v-sub">올해 남은 사용 가능 금액이에요</p></div></div>';
+      wfCards.forEach(function (c) {
+        var ws = welfareState(c);
+        var remainPct = ws.limit > 0 ? Math.max(0, Math.min(100, (ws.remaining / ws.limit) * 100)) : 0;
+        var remPctTxt = welfarePctText(remainPct);
+        var cls = ws.over > 0 ? ' over' : (remainPct < 10 ? ' low' : (remainPct <= 30 ? ' mid' : ''));
+        var nextReset = (ws.cycleYear + 1) + '-' + pad2(ws.config.resetMonth) + '-01';
+        h += '<div class="sv-wf" data-card-id="' + esc(c.id) + '" data-remaining="' + ws.remaining + '" data-remain-pct="' + remainPct.toFixed(1) + '">' +
+          '<div class="sv-wf-top"><span class="sv-wf-name">' + esc(c.name || '복지카드') + '</span><span class="sv-wf-meta">' + esc((c.issuer || '') + (c.last4 ? ' · ····' + c.last4 : '')) + '</span></div>' +
+          '<div class="sv-wf-amt">잔여 <b>' + fmtWon(ws.remaining) + '</b><span class="muted"> / 연 ' + fmtNum(ws.limit) + '원</span></div>' +
+          '<div class="sv-gauge' + cls + '"><span class="' + (ws.remaining > 0 ? 'has-remain' : '') + '" style="width:' + remainPct.toFixed(1) + '%"></span></div>' +
+          '<div class="sv-wf-sub"><span>남은 한도 ' + remPctTxt + '% (사용 ' + fmtWon(ws.used) + ')' + (ws.over > 0 ? ' · 한도 초과 ' + fmtWon(ws.over) : '') + '</span><span>다음 초기화 ' + esc(nextReset) + '</span></div>' +
+        '</div>';
+      });
+      h += '<div class="sv-action"><button type="button" class="sv-btn ghost" data-action="nav" data-view="cards">복지카드 관리</button></div>';
+      h += '</div>';
+    }
+
+    // 2) 카드별 사용량 — 이번 달 카드별 결제 합계 + 실적 목표 게이지 (행을 누르면 카드 사용 내역 시트)
     var activeCards = (store.cards || []).filter(function (c) { return c && c.active !== false; });
     if (activeCards.length) {
       var mRange = periodRange(mk);
@@ -7756,28 +7825,20 @@
       h += '</div>';
     }
 
-    // 2) 복지카드 잔여 한도 — 게이지는 '남은 양'을 그린다(쓸수록 줄어듦). 복지카드 설정이 있을 때만 표시
-    var wfCards = (store.cards || []).filter(function (c) { return c && c.active !== false && welfareConfigFor(c); });
-    if (wfCards.length) {
-      h += '<div class="v-card" id="svWelfareCard"><div class="v-card-head"><span class="v-ic">' + svgIcon('card') + '</span><div><h3>복지카드 잔여 한도</h3><p class="v-sub">올해 남은 사용 가능 금액이에요</p></div></div>';
-      wfCards.forEach(function (c) {
-        var ws = welfareState(c);
-        var remainPct = ws.limit > 0 ? Math.max(0, Math.min(100, (ws.remaining / ws.limit) * 100)) : 0;
-        var remPctTxt = welfarePctText(remainPct);
-        var cls = ws.over > 0 ? ' over' : (remainPct < 10 ? ' low' : (remainPct <= 30 ? ' mid' : ''));
-        var nextReset = (ws.cycleYear + 1) + '-' + pad2(ws.config.resetMonth) + '-01';
-        h += '<div class="sv-wf" data-card-id="' + esc(c.id) + '" data-remaining="' + ws.remaining + '" data-remain-pct="' + remainPct.toFixed(1) + '">' +
-          '<div class="sv-wf-top"><span class="sv-wf-name">' + esc(c.name || '복지카드') + '</span><span class="sv-wf-meta">' + esc((c.issuer || '') + (c.last4 ? ' · ····' + c.last4 : '')) + '</span></div>' +
-          '<div class="sv-wf-amt">잔여 <b>' + fmtWon(ws.remaining) + '</b><span class="muted"> / 연 ' + fmtNum(ws.limit) + '원</span></div>' +
-          '<div class="sv-gauge' + cls + '"><span class="' + (ws.remaining > 0 ? 'has-remain' : '') + '" style="width:' + remainPct.toFixed(1) + '%"></span></div>' +
-          '<div class="sv-wf-sub"><span>남은 한도 ' + remPctTxt + '% (사용 ' + fmtWon(ws.used) + ')' + (ws.over > 0 ? ' · 한도 초과 ' + fmtWon(ws.over) : '') + '</span><span>다음 초기화 ' + esc(nextReset) + '</span></div>' +
-        '</div>';
-      });
-      h += '<div class="sv-action"><button type="button" class="sv-btn ghost" data-action="nav" data-view="cards">복지카드 관리</button></div>';
-      h += '</div>';
+    if (!wfCards.length && !activeCards.length) {
+      h += '<div class="v-card" id="svUsageEmpty"><div class="sv-empty"><span class="sv-empty-ic">' + svgIcon('card') + '</span><br>아직 등록된 카드가 없어요</div>' +
+        '<div class="sv-action"><button type="button" class="sv-btn ghost" data-action="nav" data-view="cards">카드 관리</button></div></div>';
     }
+    return h;
+  }
 
-    // 3) 다음 달 개선안 — 0원 규칙 기반
+  function viewSavings() {
+    var mk = ui.month;
+    var range = periodRange(mk);
+    var txns = txnsFor(ui.bookId, range.from, range.to);
+    var h = '';
+
+    // 1) 다음 달 개선안 — 0원 규칙 기반
     var planValid = ui.savingPlan && ui.savingPlan.mk === mk && ui.savingPlan.bookId === ui.bookId;
     var nextLabel = monthLabel(addMonths(mk, 1));
     h += '<div class="v-card" id="svPlanCard"><div class="v-card-head"><span class="v-ic">' + svgIcon('spark') + '</span><div><h3>다음 달 개선안</h3><p class="v-sub">' + esc(nextLabel) + ' 목표 · 이번 달 기록을 기기 안에서 자동 계산해요</p></div></div>';
@@ -7790,7 +7851,7 @@
     }
     h += '</div>';
 
-    // 4) 자동 월간 요약 — 0원 규칙 기반 서술형 정리
+    // 2) 자동 월간 요약 — 0원 규칙 기반 서술형 정리
     h += '<div class="v-card" id="svSummaryCard"><div class="v-card-head"><span class="v-ic">' + svgIcon('spark') + '</span><div><h3>자동 월간 요약</h3><p class="v-sub">이 달 합계를 기기 안에서 자동 정리해요</p></div></div>';
     if (!ui.savingSummaryOn) {
       h += '<div class="sv-action" style="justify-content:flex-start;margin-top:2px"><button type="button" class="sv-btn" id="svSummaryBtn" data-action="saving-summary">' + svgIcon('spark') + ' 요약 보기</button></div>';
@@ -7895,6 +7956,7 @@
     if (v === 'home') root.innerHTML = viewHome();
     else if (v === 'overview') { root.innerHTML = viewOverview(); fitTreemapTiles(); }
     else if (v === 'analysis') root.innerHTML = viewAnalysis();
+    else if (v === 'usage') root.innerHTML = viewUsage();
     else if (v === 'savings') root.innerHTML = viewSavings();
     else if (v === 'calendar') root.innerHTML = historyModeBar('calendar') + viewCalendar();
     else if (v === 'daily') root.innerHTML = historyModeBar('list') + viewDaily();
@@ -11288,8 +11350,14 @@
       case 'hist-mode': navigate(el.dataset.mode === 'list' ? 'daily' : 'calendar'); break;
       case 'treemap-tap': {
         ui.anCat = el.dataset.cat || '';
+        ui.anLevel = 'cat';
         if (ui.view === 'analysis') { renderApp(); window.scrollTo(0, 0); }
         else navigate('analysis');
+        break;
+      }
+      case 'an-level': {
+        var alv = el.dataset.val === 'group' ? 'group' : 'cat';
+        if (ui.anLevel !== alv) { ui.anLevel = alv; ui.anCat = ''; renderApp(); }
         break;
       }
       case 'an-cat': {
