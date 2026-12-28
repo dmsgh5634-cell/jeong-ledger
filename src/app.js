@@ -2805,13 +2805,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=16" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=17" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=16" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=17" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -7186,7 +7186,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=16', badge: 'icons/icon-192.png?v=16',
+      body: body, icon: 'icons/icon-192.png?v=17', badge: 'icons/icon-192.png?v=17',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -10246,6 +10246,41 @@
       if (m) return normalizeSubCard(m[1]);
       return null;
     }
+    // 카드 종류(체크/신용) — 카드사·승인 문맥의 '체크'/'신용' 표기만 인정한다.
+    //   예: '현대 체크 승인', '현대체크 1234 승인', 'KB국민체크(5678)', '[현대체크] 승인', '체크카드 승인'
+    //   가맹점명('체크인호텔' 등)의 '체크'는 뒤에 승인/결제/취소나 카드번호가 이어지지 않으므로 잡지 않는다.
+    var CARD_KIND_ALIAS_SRC = '네이버\\s*페이|N\\s*pay|신한|삼성|현대|KB\\s*국민|KB|롯데|NH\\s*농협|농협|NH|하나|우리';
+    function detectCardKind(text) {
+      var A = CARD_KIND_ALIAS_SRC;
+      var L4 = LAST4_TOKEN_SRC;
+      var AP = APPROVAL_SRC;
+      function kindPatterns(word, fullWord) {
+        return [
+          new RegExp('(?:' + A + ')\\s*(?:카드\\s*)?(?:' + word + ')\\s*(?:' + L4 + '\\s*)?(?:' + AP + ')', 'i'),
+          new RegExp('(?:' + A + ')\\s*(?:카드\\s*)?(?:' + word + ')\\s*[\\(\\[]\\s*\\d{4}\\s*[\\)\\]]', 'i'),
+          new RegExp('\\[\\s*(?:' + A + ')\\s*(?:' + word + ')\\s*\\]', 'i'),
+          new RegExp('(?:' + fullWord + ')\\s*(?:' + L4 + '\\s*)?(?:' + AP + ')', 'i')
+        ];
+      }
+      var checkPatterns = kindPatterns('체크카드|체크', '체크카드');
+      for (var i = 0; i < checkPatterns.length; i++) { if (checkPatterns[i].test(text)) return 'check'; }
+      var creditPatterns = kindPatterns('신용카드|신용', '신용카드');
+      for (var j = 0; j < creditPatterns.length; j++) { if (creditPatterns[j].test(text)) return 'credit'; }
+      return null;
+    }
+    // 카드가 체크카드인지 — 앱 store 카드는 type('debit'=체크카드), Edge Function 은 card_type→cardType 을 쓴다.
+    //   cardType 이 'check' 인 경우와 카드 이름에 '체크'가 들어간 경우도 체크카드로 본다.
+    function cardIsCheckKind(c) {
+      if (!c) return false;
+      var ct = String(c.cardType != null ? c.cardType : (c.type != null ? c.type : '')).toLowerCase();
+      if (ct === 'check' || ct === 'debit') return true;
+      return String(c.name || '').indexOf('체크') >= 0;
+    }
+    function cardKindMatches(c, kind) {
+      if (kind === 'check') return cardIsCheckKind(c);
+      if (kind === 'credit') return !cardIsCheckKind(c);
+      return true;
+    }
     // 소유자(owner) 힌트 — 가구 구성원 닉네임 기준으로 정규화·자동 감지
     function ownerIdentities() {
       var names = (typeof householdMemberNames === 'function') ? householdMemberNames() : [];
@@ -10294,6 +10329,31 @@
       }
       return matchedKey;
     }
+    // 성(姓) 1글자 + 2글자 닉네임('홍길동 님') — 가구가 닉네임('길동')만 저장해도 카드사 문자의 성 붙은 이름을 소유자로 인식한다.
+    //   · 닉네임 단독 일치(plain)·마스킹 이름(홍*동) 판별이 없을 때만 보완으로 쓴다.
+    //   · '님'(고객님 포함) 호칭이 바로 뒤따르면 성 종류와 무관하게 인정한다.
+    //   · 님 없이 줄/문장 맨 앞에 홀로 온 경우는 흔한 성(姓)일 때만 인정해 가맹점명·일반 단어 오탐을 막는다.
+    var COMMON_SURNAME_CHARS = '김이박최정강조윤장임한오서신권황안송전홍유고문양손배백허남심노하곽성차주우구민진지엄채원천방공현함변염여추도석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예경봉사부귀근';
+    function detectSurnamePrefixedOwner(src, names) {
+      var two = names.filter(function (n) { return n.length === 2; });
+      if (!two.length) return null;
+      var escRe = function (x) { return String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+      var alt = two.map(escRe).join('|');
+      var hit = null, m;
+      var withHonor = new RegExp('(?:^|[^가-힣])([가-힣])(' + alt + ')(?=\\s*(?:고객\\s*)?님)', 'g');
+      while ((m = withHonor.exec(src)) !== null) {
+        hit = { key: m[2], index: m.index };
+        break;
+      }
+      if (hit) return hit;
+      var atLineStart = new RegExp('(?:^|\\n)[ \\t]*([가-힣])(' + alt + ')(?=\\s|[)\\]\\[,:：]|$)', 'g');
+      while ((m = atLineStart.exec(src)) !== null) {
+        if (COMMON_SURNAME_CHARS.indexOf(m[1]) < 0) continue;
+        hit = { key: m[2], index: m.index };
+        break;
+      }
+      return hit;
+    }
     function detectOwnerFromText(text) {
       var src = typeof text === 'string' ? text : '';
       var plain = null, masked = null, m;
@@ -10319,7 +10379,9 @@
       }
       if (plain && masked) return masked.index < plain.index ? masked.key : plain.key;
       if (plain) return plain.key;
-      return masked ? masked.key : null;
+      if (masked) return masked.key;
+      var surnameHit = names.length ? detectSurnamePrefixedOwner(src, names) : null;
+      return surnameHit ? surnameHit.key : null;
     }
     function resolveOwnerHint(text, explicit) {
       var fromRequest = normalizeOwnerHint(explicit);
@@ -10367,8 +10429,13 @@
       if (!pool.length) pool = active.filter(issuerMatches);
       if (!pool.length) return { card: null, confidence: 'none' };
       var ownerKeyForLast4 = normalizeOwnerHint(parsed.owner);
+      var cardKind = parsed.cardKind || null;
       if (parsed.cardLast4) {
         var last4Hits = pool.filter(function (c) { return (c.last4 || '') === parsed.cardLast4; });
+        if (last4Hits.length > 1 && cardKind) {
+          var kindLast4 = last4Hits.filter(function (c) { return cardKindMatches(c, cardKind); });
+          if (kindLast4.length) last4Hits = kindLast4;
+        }
         if (last4Hits.length === 1) return { card: last4Hits[0], confidence: 'high' };
         if (last4Hits.length > 1) {
           if (ownerKeyForLast4) {
@@ -10383,15 +10450,24 @@
         }
       }
       if (pool.length === 1) return { card: pool[0], confidence: 'medium' };
-      // 소유자 힌트(요청 owner 또는 문자 원문 자동 감지)가 있으면 localeCompare 정렬 전에
-      // 카드 이름에 소유자 이름이 포함된 카드('네이버페이' / '상대 네이버페이' 등)를 우선한다.
+      // 소유자 힌트(요청 owner 또는 문자 원문 자동 감지)와 카드 종류(체크/신용)로 localeCompare 정렬 전에 pool 을 좁힌다.
+      //   ① 카드 이름에 소유자 이름이 포함된 카드 — ② 문자에 '체크'/'신용' 표기가 있으면 그 종류 카드
+      //   소유자·종류를 모두 만족하는 카드가 1장이면 최우선, 엇갈리면 소유자(문자 받는 사람) 쪽을 믿는다.
+      //   종류 후보가 0장이면 그 조건은 그냥 버리고 기존 pool 폴백을 유지한다.
       if (pool.length > 1) {
         var ownerKey = normalizeOwnerHint(parsed.owner);
-        if (ownerKey) {
-          var byOwner = pool.filter(function (c) { return cardMatchesOwner(c, ownerKey); });
-          if (byOwner.length === 1) return { card: byOwner[0], confidence: 'high' };
-          if (byOwner.length > 1) pool = byOwner;
+        var byOwner = ownerKey ? pool.filter(function (c) { return cardMatchesOwner(c, ownerKey); }) : [];
+        var byKind = cardKind ? pool.filter(function (c) { return cardKindMatches(c, cardKind); }) : [];
+        if (byOwner.length && byKind.length) {
+          var bothHits = byOwner.filter(function (c) { return byKind.indexOf(c) >= 0; });
+          if (bothHits.length === 1) return { card: bothHits[0], confidence: 'high' };
+          pool = bothHits.length ? bothHits : byOwner;
+        } else if (byOwner.length) {
+          pool = byOwner;
+        } else if (byKind.length) {
+          pool = byKind;
         }
+        if (pool.length === 1) return { card: pool[0], confidence: 'high' };
       }
       var sorted = pool.slice().sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
       return { card: sorted[0], confidence: 'medium' };
@@ -10451,6 +10527,7 @@
       var merchant = extractMerchant(normalized);
       var last4 = channel === 'card' ? extractLast4(normalized) : null;
       var owner = resolveOwnerHint(normalized, ownerHint);
+      var cardKind = channel === 'card' ? detectCardKind(normalized) : null;
       var installment = channel === 'card' ? extractInstallment(normalized) : null;
       var kind = 'expense';
       if (channel === 'bank' && /입금|입금완료|이체\s*입금/.test(normalized)) kind = 'income';
@@ -10459,7 +10536,7 @@
       else if (amount === null || amount <= 0) reason = 'amount_not_found';
       else if (/충전/.test(normalized) && !/결제|승인/.test(normalized)) reason = 'unsupported_charge';
       return {
-        channel: channel, issuer: issuer, subCard: subCard, kind: kind, amount: amount || 0, date: dt.date, time: dt.time,
+        channel: channel, issuer: issuer, subCard: subCard, cardKind: cardKind, kind: kind, amount: amount || 0, date: dt.date, time: dt.time,
         merchant: merchant, cardLast4: last4, owner: owner, installment: installment, canceled: canceled,
         rawText: rawText == null ? text : rawText, transformedText: normalized, reason: reason
       };
