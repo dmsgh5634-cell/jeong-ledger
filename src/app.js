@@ -118,6 +118,31 @@
   var SOURCE_LABEL = { manual: '수동', sms: '문자', excel_import: '엑셀', recurring: '고정' };
 
   function byId(id) { return document.getElementById(id); }
+  // v18 — 앱 셸 고정 레이아웃(하단 탭바가 스크롤 영역 밖에 있어 iOS PWA 에서도 화면 맨 아래에 고정).
+  //   화면 스크롤은 이제 창(window)이 아니라 #appRoot .main-col(로그인·온보딩은 각 루트) 안에서만 일어난다.
+  function appScrollBox() {
+    var root = byId('appRoot');
+    if (root && !root.hidden) { var mc = root.querySelector('.main-col'); if (mc) return mc; }
+    var lr = byId('loginRoot');
+    if (lr && !lr.hidden && lr.firstChild) return lr;
+    var ob = byId('onboardingRoot');
+    if (ob && !ob.hidden && ob.firstChild) return ob;
+    return null;
+  }
+  function appScrollTop() {
+    var box = appScrollBox();
+    if (box) return box.scrollTop || 0;
+    var se = document.scrollingElement || document.documentElement;
+    return window.scrollY || (se && se.scrollTop) || 0;
+  }
+  function scrollAppTop() {
+    var mc = document.querySelector('#appRoot .main-col');
+    if (mc) mc.scrollTop = 0;
+    var lr = byId('loginRoot'); if (lr) lr.scrollTop = 0;
+    var ob = byId('onboardingRoot'); if (ob) ob.scrollTop = 0;
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+    try { if (document.documentElement) document.documentElement.scrollTop = 0; if (document.body) document.body.scrollTop = 0; } catch (e) { /* ignore */ }
+  }
   // RFC4122 v4 UUID (Supabase uuid PK 용). crypto.randomUUID 가 없는 환경도 지원.
   function uuidv4() {
     try {
@@ -470,12 +495,15 @@
     return ex.smsRuleGroups;
   }
   // "의원, 병원" / 전각 쉼표(，) · 모점(、) → ['의원', '병원'] (앞뒤 공백·빈 항목·중복 제거)
+  //  · "7,890원 일시불" 처럼 숫자 사이의 쉼표는 금액 천 단위 구분자이므로 다중 키워드로 쪼개지 않는다.
   function smsParseKeywords(input) {
     var raw = String(input == null ? '' : input);
+    var MARK = String.fromCharCode(1);
+    raw = raw.replace(/(\d),(?=\d)/g, '$1' + MARK);
     var parts = raw.split(/[,，、]/);
     var out = [], seen = {};
     parts.forEach(function (p) {
-      var s = p.replace(/\s+/g, ' ').trim();
+      var s = p.split(MARK).join(',').replace(/\s+/g, ' ').trim();
       if (!s) return;
       var n = smsNormKeyword(s);
       if (!n || seen[n]) return;
@@ -2120,7 +2148,7 @@
     if (ui.screen !== 'app') return true;
     if (isModalOpen()) return true;
     if (PTR.loading) return true;
-    var sc = window.scrollY || (document.scrollingElement && document.scrollingElement.scrollTop) || document.documentElement.scrollTop || 0;
+    var sc = appScrollTop();
     return sc > 0;
   }
   function initPullToRefresh() {
@@ -2805,13 +2833,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=17" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=18" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=17" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=18" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -3027,7 +3055,7 @@
         '<button type="button" class="btn ghost block" data-action="logout">다른 계정으로 로그인</button>' +
       '</div></div>';
     document.title = '정가계부 · 시작하기';
-    window.scrollTo(0, 0);
+    scrollAppTop();
   }
   async function onboardingCreate(form) {
     var fd = new FormData(form);
@@ -3214,7 +3242,7 @@
     notifResetSession();
     notifEnsureInit();
     renderApp();
-    window.scrollTo(0, 0);
+    scrollAppTop();
     triggerAutoPostRecurring(ui.month, 'enter');
   }
 
@@ -3232,7 +3260,7 @@
     notifResetSession();
     notifEnsureInit();
     renderApp();
-    window.scrollTo(0, 0);
+    scrollAppTop();
     triggerAutoPostRecurring(ui.month, 'enter');
   }
 
@@ -6165,7 +6193,7 @@
     root.hidden = false;
     root.innerHTML = webGateHtml();
     document.title = '정가계부 · 웹 접속 코드';
-    window.scrollTo(0, 0);
+    scrollAppTop();
   }
   function settingsWebHtml() {
     var ex = settingsExtra();
@@ -7094,7 +7122,7 @@
     resetSelection();
     ui.view = 'home';
     renderApp();
-    window.scrollTo(0, 0);
+    scrollAppTop();
     openTxnModal({ txnId: id });
   }
   function notifAfterStoreChange() {
@@ -7186,7 +7214,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=17', badge: 'icons/icon-192.png?v=17',
+      body: body, icon: 'icons/icon-192.png?v=18', badge: 'icons/icon-192.png?v=18',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -8055,7 +8083,7 @@
     ui.view = view;
     if (view === 'settings') ui.settingsTab = '';
     renderApp();
-    window.scrollTo(0, 0);
+    scrollAppTop();
   }
 
   function openMenuSheet() {
@@ -10543,18 +10571,36 @@
     }
     // parser.ts 의 matchSmsRoute 와 동일: 제외/치환 적용 뒤 가맹점·치환 원문에서 키워드 우선순위 순 매칭
     function routePriority(r) { var n = r && r.priority != null ? Number(r.priority) : NaN; return isFinite(n) ? n : 100; }
-    function keywordNeedle(kw) { return String(kw == null ? '' : kw).trim().toLowerCase().replace(/\s+/g, ''); }
+    // 키워드 하나(또는 쉼표로 묶은 다중 키워드 "의원, 병원") → 비교용 조각 목록(공백 제거·소문자).
+    //  · 앱은 저장할 때 다중 키워드를 키워드별 행으로 펼치지만, 예전에 저장·이관된 규칙은
+    //    "의원, 병원" 처럼 쉼표가 든 키워드 한 줄로 남아 있어 파서에서도 쉼표(, ， 、)로 나눠 매칭한다.
+    //  · "7,890원 일시불" 처럼 숫자 사이의 쉼표는 금액 천 단위 구분자이므로 쪼개지 않는다.
+    function keywordNeedles(kw) {
+      var raw = String(kw == null ? '' : kw);
+      var MARK = String.fromCharCode(1);
+      raw = raw.replace(/(\d),(?=\d)/g, '$1' + MARK);
+      var out = [];
+      raw.split(/[,，、]/).forEach(function (part) {
+        var n = part.split(MARK).join(',').trim().toLowerCase().replace(/\s+/g, '');
+        if (n && out.indexOf(n) < 0) out.push(n);
+      });
+      return out;
+    }
     function keywordMatches(parts, kw) {
-      var needle = keywordNeedle(kw);
-      if (!needle) return false;
+      var needles = keywordNeedles(kw);
+      if (!needles.length) return false;
       for (var i = 0; i < parts.length; i++) {
-        if (String(parts[i] == null ? '' : parts[i]).toLowerCase().replace(/\s+/g, '').indexOf(needle) >= 0) return true;
+        var hay = String(parts[i] == null ? '' : parts[i]).toLowerCase().replace(/\s+/g, '');
+        if (!hay) continue;
+        for (var j = 0; j < needles.length; j++) {
+          if (hay.indexOf(needles[j]) >= 0) return true;
+        }
       }
       return false;
     }
     function matchRoute(parsed, routes) {
       var list = (routes || []).map(function (r, i) { return { r: r, i: i }; })
-        .filter(function (x) { return x.r && x.r.active !== false && x.r.is_active !== false && typeof x.r.keyword === 'string' && x.r.keyword.trim().length > 0; })
+        .filter(function (x) { return x.r && x.r.active !== false && x.r.is_active !== false && typeof x.r.keyword === 'string' && keywordNeedles(x.r.keyword).length > 0; })
         .sort(function (a, b) { return (routePriority(a.r) - routePriority(b.r)) || (a.i - b.i); });
       for (var i = 0; i < list.length; i++) {
         var r = list[i].r;
@@ -10567,7 +10613,7 @@
     // parser.ts 의 matchSmsCategory 와 동일: 치환 후 가맹점/제목·치환 원문에서 키워드 우선순위 순 매칭
     function matchCategory(parsed, categoryRules) {
       var list = (categoryRules || []).map(function (r, i) { return { r: r, i: i }; })
-        .filter(function (x) { return x.r && x.r.active !== false && x.r.is_active !== false && typeof x.r.keyword === 'string' && x.r.keyword.trim().length > 0; })
+        .filter(function (x) { return x.r && x.r.active !== false && x.r.is_active !== false && typeof x.r.keyword === 'string' && keywordNeedles(x.r.keyword).length > 0; })
         .sort(function (a, b) { return (routePriority(a.r) - routePriority(b.r)) || (a.i - b.i); });
       for (var i = 0; i < list.length; i++) {
         var r = list[i].r;
@@ -11515,7 +11561,7 @@
     ui.view = 'settings';
     ui.settingsTab = 'excel';
     renderApp();
-    window.scrollTo(0, 0);
+    scrollAppTop();
     if (isSupabaseSession()) {
       toast('Supabase DB에 ' + inserted + '건 반영 중…', 'ok');
       await pSync;
@@ -11832,11 +11878,11 @@
         ui.view = 'settings'; ui.settingsTab = mTab;
         if (mMaster) ui.masterTab = mMaster;
         if (mTab === 'web') openWebSettingsTab();
-        renderApp(); window.scrollTo(0, 0);
+        renderApp(); scrollAppTop();
         break;
       }
       case 'hero-back': {
-        if (ui.view === 'settings' && ui.settingsTab) { ui.settingsTab = ''; renderApp(); window.scrollTo(0, 0); break; }
+        if (ui.view === 'settings' && ui.settingsTab) { ui.settingsTab = ''; renderApp(); scrollAppTop(); break; }
         navigate('home');
         break;
       }
@@ -11844,7 +11890,7 @@
       case 'treemap-tap': {
         ui.anCat = el.dataset.cat || '';
         ui.anLevel = 'cat';
-        if (ui.view === 'analysis') { renderApp(); window.scrollTo(0, 0); }
+        if (ui.view === 'analysis') { renderApp(); scrollAppTop(); }
         else navigate('analysis');
         break;
       }
@@ -11914,7 +11960,7 @@
         ui.settingsTab = sideTab;
         if (el.dataset.master) ui.masterTab = el.dataset.master;
         renderApp();
-        window.scrollTo(0, 0);
+        scrollAppTop();
         break;
       }
       case 'side-todo-memo': {
@@ -12357,7 +12403,7 @@
         break;
       }
       case 'board-filter': ui.cardBoardFilter = el.dataset.card; renderApp(); break;
-      case 'goto-cards-manage': ui.view = 'settings'; ui.settingsTab = 'master'; ui.masterTab = 'cards'; renderApp(); window.scrollTo(0, 0); break;
+      case 'goto-cards-manage': ui.view = 'settings'; ui.settingsTab = 'master'; ui.masterTab = 'cards'; renderApp(); scrollAppTop(); break;
 
       case 'budget-add': openBudgetModal(); break;
       case 'budget-edit': openBudgetModal(el.dataset.id); break;
@@ -12449,7 +12495,7 @@
         break;
       }
 
-      case 'settings-tab': ui.settingsTab = el.dataset.tab || ''; if (ui.settingsTab === 'web') openWebSettingsTab(); renderApp(); window.scrollTo(0, 0); break;
+      case 'settings-tab': ui.settingsTab = el.dataset.tab || ''; if (ui.settingsTab === 'web') openWebSettingsTab(); renderApp(); scrollAppTop(); break;
       case 'master-tab': ui.masterTab = el.dataset.tab; renderApp(); break;
 
       // ---- 태그 리포트 커스텀 그룹 / 리포트 ----
@@ -14223,7 +14269,7 @@
         backSwipeBlockClickUntil = Date.now() + 280;
         ui.settingsTab = '';
         renderApp();
-        window.scrollTo(0, 0);
+        scrollAppTop();
         toast('더보기로 돌아왔습니다', 'ok');
       }
     }

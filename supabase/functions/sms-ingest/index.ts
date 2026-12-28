@@ -681,18 +681,36 @@ function createSmsJs(memberNames) {
     }
     // parser.ts 의 matchSmsRoute 와 동일: 제외/치환 적용 뒤 가맹점·치환 원문에서 키워드 우선순위 순 매칭
     function routePriority(r) { var n = r && r.priority != null ? Number(r.priority) : NaN; return isFinite(n) ? n : 100; }
-    function keywordNeedle(kw) { return String(kw == null ? '' : kw).trim().toLowerCase().replace(/\s+/g, ''); }
+    // 키워드 하나(또는 쉼표로 묶은 다중 키워드 "의원, 병원") → 비교용 조각 목록(공백 제거·소문자).
+    //  · 앱은 저장할 때 다중 키워드를 키워드별 행으로 펼치지만, 예전에 저장·이관된 규칙은
+    //    "의원, 병원" 처럼 쉼표가 든 키워드 한 줄로 남아 있어 파서에서도 쉼표(, ， 、)로 나눠 매칭한다.
+    //  · "7,890원 일시불" 처럼 숫자 사이의 쉼표는 금액 천 단위 구분자이므로 쪼개지 않는다.
+    function keywordNeedles(kw) {
+      var raw = String(kw == null ? '' : kw);
+      var MARK = String.fromCharCode(1);
+      raw = raw.replace(/(\d),(?=\d)/g, '$1' + MARK);
+      var out = [];
+      raw.split(/[,，、]/).forEach(function (part) {
+        var n = part.split(MARK).join(',').trim().toLowerCase().replace(/\s+/g, '');
+        if (n && out.indexOf(n) < 0) out.push(n);
+      });
+      return out;
+    }
     function keywordMatches(parts, kw) {
-      var needle = keywordNeedle(kw);
-      if (!needle) return false;
+      var needles = keywordNeedles(kw);
+      if (!needles.length) return false;
       for (var i = 0; i < parts.length; i++) {
-        if (String(parts[i] == null ? '' : parts[i]).toLowerCase().replace(/\s+/g, '').indexOf(needle) >= 0) return true;
+        var hay = String(parts[i] == null ? '' : parts[i]).toLowerCase().replace(/\s+/g, '');
+        if (!hay) continue;
+        for (var j = 0; j < needles.length; j++) {
+          if (hay.indexOf(needles[j]) >= 0) return true;
+        }
       }
       return false;
     }
     function matchRoute(parsed, routes) {
       var list = (routes || []).map(function (r, i) { return { r: r, i: i }; })
-        .filter(function (x) { return x.r && x.r.active !== false && x.r.is_active !== false && typeof x.r.keyword === 'string' && x.r.keyword.trim().length > 0; })
+        .filter(function (x) { return x.r && x.r.active !== false && x.r.is_active !== false && typeof x.r.keyword === 'string' && keywordNeedles(x.r.keyword).length > 0; })
         .sort(function (a, b) { return (routePriority(a.r) - routePriority(b.r)) || (a.i - b.i); });
       for (var i = 0; i < list.length; i++) {
         var r = list[i].r;
@@ -705,7 +723,7 @@ function createSmsJs(memberNames) {
     // parser.ts 의 matchSmsCategory 와 동일: 치환 후 가맹점/제목·치환 원문에서 키워드 우선순위 순 매칭
     function matchCategory(parsed, categoryRules) {
       var list = (categoryRules || []).map(function (r, i) { return { r: r, i: i }; })
-        .filter(function (x) { return x.r && x.r.active !== false && x.r.is_active !== false && typeof x.r.keyword === 'string' && x.r.keyword.trim().length > 0; })
+        .filter(function (x) { return x.r && x.r.active !== false && x.r.is_active !== false && typeof x.r.keyword === 'string' && keywordNeedles(x.r.keyword).length > 0; })
         .sort(function (a, b) { return (routePriority(a.r) - routePriority(b.r)) || (a.i - b.i); });
       for (var i = 0; i < list.length; i++) {
         var r = list[i].r;

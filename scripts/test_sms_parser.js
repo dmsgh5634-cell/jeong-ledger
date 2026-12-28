@@ -12,6 +12,8 @@
  *   B. 소유자 감지 — 성(姓)+2글자 닉네임('홍길동 님'), 기존 닉네임 단독·마스킹 우선순위 유지
  *   C. 카드 종류(체크/신용) 추출과 가맹점 '체크인호텔' 오탐 방지
  *   D. 기존 파서 회귀 — 카드사 9종·하나6913·엘지헬로비전(LG 영문 제외)·취소·입금/출금
+ *   E. 다중 키워드(쉼표 구분 "의원, 병원") 매칭 — 병원/의원 모두 분류·가계부 변경, 천 단위 쉼표 보호
+ *   F. 구조 검사 — 두 구현 블록 동일성 · 구현 간 결과 패리티
  * ============================================================================= */
 'use strict';
 
@@ -79,6 +81,8 @@ function digest(r) {
     kind: p.kind || null, amount: p.amount == null ? null : p.amount, date: p.date || null, time: p.time || null,
     merchant: p.merchant || null, cardLast4: p.cardLast4 || null, owner: p.owner || null,
     installment: p.installment || null, canceled: p.canceled === true,
+    routeBookId: r.routeBookId || null, categoryId: r.categoryId || null,
+    routeKeyword: r.route ? r.route.keyword : null, categoryKeyword: r.category ? r.category.keyword : null,
   };
 }
 
@@ -128,7 +132,7 @@ function runCase(label, opts, expect) {
     const parser = parserFor(impl, members);
     let r;
     try {
-      r = parser.processText(opts.text, [], cards, receivedAt, opts.ownerHint || '', [], []);
+      r = parser.processText(opts.text, [], cards, receivedAt, opts.ownerHint || '', opts.routes || [], opts.categoryRules || []);
     } catch (e) {
       check('[' + impl.name + '] ' + label + ' — 예외 없이 실행', false, String(e && e.stack || e));
       return;
@@ -407,7 +411,61 @@ runCase('D21 은행 출금 → expense', {
 }, { status: 'ok', channel: 'bank', issuer: '신한은행', kind: 'expense', amount: 50000, merchant: '김철수', card: null });
 
 // ===========================================================================
-// E. 구조 검사 — 두 구현 블록 동일성 · 구현 간 결과 패리티
+// E. 다중 키워드(쉼표 구분) — "의원, 병원" 한 줄로 저장된 규칙도 병원/의원에 모두 매칭
+//   · 규칙 저장 시에는 키워드별 행으로 펼쳐지지만, 예전에 저장·이관된 규칙은 쉼표가 든 한 줄로 남아 있다.
+//   · 숫자 사이의 쉼표("7,890원 일시불")는 다중 키워드 구분자가 아니라 금액 천 단위 쉼표로 보호한다.
+// ===========================================================================
+const MW_ROUTES = [{ id: 'rt_clinic', keyword: '의원, 병원', bookId: 'book_clinic', bookName: '병원가계부', priority: 90, active: true }];
+const MW_CATS = [{ id: 'ct_clinic', keyword: '의원, 병원', categoryId: 'cat_clinic', categoryName: '의료·건강 · 병원', priority: 90, active: true }];
+const SMS_PHARM = '홍길동 님, 현대 체크 승인 \n12,000원 일시불, 12/28 10:05 \n새봄약국';
+const SMS_OTT = '홍길동 님, 현대 체크 승인 \n7,890원 일시불, 12/28 10:10 \n온라인정기구독';
+const SMS_OTHER = '홍길동 님, 현대 체크 승인 \n15,700원 일시불, 12/28 10:20 \n행복편의점';
+
+runCase('E1  "의원, 병원" → ...병원 가맹점 매칭(가계부 이동 + 분류)', {
+  text: '홍길동 님, 현대 체크 승인 \n151,300원 일시불, 12/28 9:59 \n새봄이비인후과병원',
+  routes: MW_ROUTES, categoryRules: MW_CATS,
+}, { status: 'ok', merchant: '새봄이비인후과병원', routeBookId: 'book_clinic', categoryId: 'cat_clinic', routeKeyword: '의원, 병원', categoryKeyword: '의원, 병원' });
+
+runCase('E2  "의원, 병원" → ...의원 가맹점 매칭(가계부 이동 + 분류)', {
+  text: '홍길동 님, 현대 체크 승인 \n151,300원 일시불, 12/28 9:59 \n행복내과의원',
+  routes: MW_ROUTES, categoryRules: MW_CATS,
+}, { status: 'ok', merchant: '행복내과의원', routeBookId: 'book_clinic', categoryId: 'cat_clinic' });
+
+runCase('E3  전각 쉼표·모점·앞뒤 공백 변형("의원，병원", "의원 、 병원")도 매칭', {
+  text: '홍길동 님, 현대 체크 승인 \n151,300원 일시불, 12/28 9:59 \n새봄이비인후과병원',
+  routes: [{ id: 'r3', keyword: '의원，병원', bookId: 'book_clinic', bookName: '병원가계부', priority: 90, active: true }],
+  categoryRules: [{ id: 'c3', keyword: ' 의원 、  병원 ', categoryId: 'cat_clinic', categoryName: '의료·건강 · 병원', priority: 90, active: true }],
+}, { status: 'ok', routeBookId: 'book_clinic', categoryId: 'cat_clinic' });
+
+runCase('E4  "의원, 병원"은 관련 없는 가맹점(편의점)에 매칭되지 않음', {
+  text: SMS_OTHER, routes: MW_ROUTES, categoryRules: MW_CATS,
+}, { status: 'ok', merchant: '행복편의점', routeBookId: null, categoryId: null });
+
+const OTT_ROUTES = [{ id: 'rt_ott', keyword: '7,890원 일시불', bookId: 'book_ott', bookName: '구독가계부', priority: 100, active: true }];
+const OTT_CATS = [{ id: 'ct_ott', keyword: '7,890원 일시불', categoryId: 'cat_ott', categoryName: '문화·여가 · 구독·OTT', priority: 100, active: true }];
+
+runCase('E5  숫자 천 단위 쉼표 보호 — "7,890원 일시불" 규칙은 그 문구에 매칭', {
+  text: SMS_OTT, routes: OTT_ROUTES, categoryRules: OTT_CATS,
+}, { status: 'ok', routeBookId: 'book_ott', categoryId: 'cat_ott' });
+
+runCase('E6  숫자 천 단위 쉼표 보호 — "7,890원 일시불" 규칙이 숫자 7만 있는 다른 문자(15,700원)에 오탐하지 않음', {
+  text: SMS_OTHER, routes: OTT_ROUTES, categoryRules: OTT_CATS,
+}, { status: 'ok', amount: 15700, routeBookId: null, categoryId: null });
+
+runCase('E7  여러 규칙이면 우선순위가 높은 규칙이 먼저 매칭(약국 80 > 의원, 병원 90)', {
+  text: SMS_PHARM,
+  routes: MW_ROUTES.concat([{ id: 'rt_pharm', keyword: '약국', bookId: 'book_pharm', bookName: '약국가계부', priority: 80, active: true }]),
+  categoryRules: MW_CATS.concat([{ id: 'ct_pharm', keyword: '약국', categoryId: 'cat_pharm', categoryName: '의료·건강 · 약국', priority: 80, active: true }]),
+}, { status: 'ok', routeBookId: 'book_pharm', categoryId: 'cat_pharm', routeKeyword: '약국' });
+
+runCase('E8  꺼진 다중 키워드 규칙은 매칭되지 않음', {
+  text: '홍길동 님, 현대 체크 승인 \n151,300원 일시불, 12/28 9:59 \n새봄이비인후과병원',
+  routes: [{ id: 'rt_off', keyword: '의원, 병원', bookId: 'book_clinic', bookName: '병원가계부', priority: 90, active: false }],
+  categoryRules: MW_CATS,
+}, { status: 'ok', routeBookId: null, categoryId: 'cat_clinic' });
+
+// ===========================================================================
+// F. 구조 검사 — 두 구현 블록 동일성 · 구현 간 결과 패리티
 // ===========================================================================
 check('E1 app.js SmsJs 블록과 index.ts createSmsJs 안의 SmsJs 블록이 완전히 동일', APP_BLOCK === extractAppBlock(EDGE_BLOCK),
   'app=' + APP_BLOCK.length + ' edge=' + extractAppBlock(EDGE_BLOCK).length);
