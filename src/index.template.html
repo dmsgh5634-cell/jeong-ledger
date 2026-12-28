@@ -11,11 +11,11 @@
      그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 색을 JS(syncStatusBarColor)로 바꿔 칠한다.
      기본(로딩·로그인)은 순백 #FFFFFF, 앱 히어로 화면에서는 히어로 y=0 색(#2563EB)과 똑같이 맞춘다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=18">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=18">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=18">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=18">
-<link rel="manifest" href="manifest.webmanifest?v=18">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=19">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=19">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=19">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=19">
+<link rel="manifest" href="manifest.webmanifest?v=19">
 <title>정가계부 — 가족·부부와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -2251,14 +2251,11 @@ button.tx-icon:focus-visible{outline:2px solid var(--accent-soft);outline-offset
      실제 보이는 화면 맨 아래가 아니라 '주소창/툴바가 펼쳐진 높이' 기준으로 그려, 스크롤 중
      탭바·FAB 가 화면 아래 1/4~1/3 지점까지 떠 보인다(WebKit iOS 26 PWA viewport 이슈).
    - 해결: 문서는 스크롤되지 않게 잠그고(html,body overflow:hidden · 높이 100%),
-     #appRoot(앱 셸)를 화면 높이(100dvh)에 고정한 뒤
+     #appRoot(앱 셸)를 뷰포트 높이(100dvh)에 고정한 뒤
        ① .main-col 만 안쪽에서 스크롤하고
        ② .bottom-nav 는 스크롤 영역 밖의 맨 아래 '일반 흐름' 자식(grid 2번째 줄)으로 둔다.
      이제 탭바는 position:fixed 가 아니라 구조적으로 화면 맨 아래에 고정된다(스크롤로 못 움직임).
    - 데스크톱(≥1024px): 사이드바 + .main-col 스크롤, ＋FAB 는 앱 셸 기준 absolute 우하단 고정.
-   - iOS 홈 화면 웹앱(standalone): 문서가 완전히 스크롤 불가면 iOS 26 이 레이아웃 뷰포트를
-     상태바 높이만큼 줄여 하단에 빈 띠가 생길 수 있다. 1px 여유 스페이서로 문서를 아주 살짝
-     스크롤 가능하게 유지하고, 앱 셸은 최종 확장 높이(100lvh)에 고정한다.
    ============================================================================ */
 html, body{height:100%;overflow:hidden;overscroll-behavior:none}
 #loginRoot, #onboardingRoot{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
@@ -2269,10 +2266,22 @@ html, body{height:100%;overflow:hidden;overscroll-behavior:none}
   #appRoot .sidebar{height:100%}
   #appRoot .bottom-nav{position:absolute !important;grid-row:auto;left:auto !important;right:26px !important;bottom:26px !important;top:auto !important;display:block !important;padding:0 !important}
 }
+/* ============================================================================
+   v19 — iOS 홈 화면 웹앱(standalone) 하단 탭바·＋ 버튼 잘림 수정
+   - 원인(v18 회귀): iOS 26 홈 화면 웹앱(기본 상태바 — black-translucent 아님)은 상태바가 불투명해
+     웹뷰가 상태바 아래에서 시작하고, 레이아웃 뷰포트 높이(window.innerHeight · 100dvh)가 화면 전체
+     높이보다 상태바 높이만큼 짧다(iPhone 16 Pro: 화면 874pt · 상태바 62pt → innerHeight = 100dvh = 812pt).
+     그런데 100vh · 100lvh 는 상태바를 포함한 '화면 전체'(874pt) 값을 돌려준다(WebKit bug 316008).
+     v18 은 standalone 에서 #appRoot 를 position:fixed + height:100lvh 로 잡아 앱 셸이 화면 아래로
+     62pt 넘쳤고, 그만큼 하단 알약 탭바·＋ 버튼이 화면 밖으로 밀려 라벨과 버튼 아래쪽이 잘렸다.
+   - 수정: standalone 도 100dvh(실제 레이아웃 뷰포트 높이)로 앱 셸을 채우고(100vh 다음에 100dvh 가
+     이기게), html/body 는 100% · overflow:hidden 으로 문서 스크롤을 잠근다. v18 이 넣었던 1px 여유
+     스페이서(body::after)와 position:fixed + 100lvh 는 제거했다.
+     → 화면 아래로 넘치는 부분이 없어져 알약 탭바가 홈 인디케이터(34pt) + 12pt 위에 온전히 떠 있다.
+   ============================================================================ */
 @media (display-mode: standalone){
-  html, body{height:auto;overflow:visible}
-  #appRoot.app-shell{position:fixed;left:0;right:0;top:0;height:100vh;height:100lvh}
-  body:has(#appRoot:not([hidden]))::after{content:"";display:block;height:calc(100dvh + 1px);pointer-events:none}
+  html, body{height:100%;overflow:hidden}
+  #appRoot.app-shell{height:100vh;height:100dvh}
 }
 </style>
 </head>
