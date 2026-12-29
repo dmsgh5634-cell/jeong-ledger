@@ -2834,13 +2834,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=26" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=27" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=26" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=27" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -7272,7 +7272,7 @@
     if (notifyPermission() !== 'granted') return false;
     var isTxnTag = !!(tagId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(tagId)));
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=26', badge: 'icons/icon-192.png?v=26',
+      body: body, icon: 'icons/icon-192.png?v=27', badge: 'icons/icon-192.png?v=27',
       tag: isTxnTag ? ('jeong-txn-' + tagId) : ('jeong-ledger-' + (tagId || Date.now())),
       data: { url: isTxnTag ? (WEB_APP_URL + '?tx=' + encodeURIComponent(tagId)) : WEB_APP_URL, txnId: isTxnTag ? String(tagId) : null }
     };
@@ -7349,7 +7349,7 @@
   //  * SQL·시크릿·함수 배포 전(미설치)이어도 모든 호출은 조용히 무시돼 기존 기능은 그대로 동작한다.
   // ===========================================================================
   var WEBPUSH_PUBLIC_KEY = 'BKQeOOa6SngzoyRjtDLJXS4MVcF7FxF_-CMOWrnLWjWhwW05FGVdFx40c7E4MDvFz-GyAUoX41YhcBZPGQponuY';
-  var WEBPUSH_SEND_PATH = '/functions/v1/send-push';
+  var WEBPUSH_SEND_PATH = '/functions/v1/swift-function'; // v27 — Supabase 배포 슬러그가 swift-function 으로 생성됨(함수 이름 send-push)
   var LS_PUSH_PREFS = 'jeong-ledger-push-prefs-v1';
   var PUSH_STATE = { supported: false, ios: false, standalone: false, iosTab: false, permission: 'unsupported', subscribed: false, endpoint: '', ready: false, busy: false, error: '' };
 

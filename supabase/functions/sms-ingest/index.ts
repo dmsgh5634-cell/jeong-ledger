@@ -911,7 +911,7 @@ function chooseBook(books, solo, routeBookId, card) {
 }
 
 // -----------------------------------------------------------------------------
-// v26 — 백그라운드 웹 푸시 알림 (Edge Function send-push 호출)
+// v26 — 백그라운드 웹 푸시 알림 (Edge Function send-push 호출 · v27 배포 슬러그 swift-function)
 //   · 문자 자동 등록이 성공(INSERT)했을 때만 호출한다.
 //   · 실패·미배포·VAPID 미설정이어도 문자 등록 응답에는 절대 영향을 주지 않는다.
 // -----------------------------------------------------------------------------
@@ -929,7 +929,7 @@ async function notifyWebPushV26(baseUrl, serviceKey, householdId, info) {
       card_name: info.cardName || null,
       book_name: info.bookName || null,
     };
-    var res = await fetch(baseUrl + "/functions/v1/send-push", {
+    var res = await fetch(baseUrl + "/functions/v1/swift-function", { // v27 — Supabase 배포 슬러그 swift-function
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + serviceKey, "apikey": serviceKey },
       body: JSON.stringify(body),
