@@ -11,11 +11,11 @@
      그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 색을 JS(syncStatusBarColor)로 바꿔 칠한다.
      기본(로딩·로그인)은 순백 #FFFFFF, 앱 히어로 화면에서는 히어로 y=0 색(#2563EB)과 똑같이 맞춘다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=23">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=23">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=23">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=23">
-<link rel="manifest" href="manifest.webmanifest?v=23">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=24">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=24">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=24">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=24">
+<link rel="manifest" href="manifest.webmanifest?v=24">
 <title>정가계부 — 가족·부부와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -2285,6 +2285,27 @@ html, body{height:100%;overflow:hidden;overscroll-behavior:none}
 @media (display-mode: standalone){
   html, body{height:100%;overflow:hidden}
   #appRoot.app-shell{height:100vh;height:100dvh}
+}
+/* ============================================================================
+   v24 — 홈 안에서 달력 ↔ 목록 전환
+   - 홈 달력 카드 헤더의 #homeDailyBtn 이 같은 카드 안에서 내용만 바꾼다(레거시 daily 화면 X).
+   - 목록 모드 = 같은 헤더 + 날짜별 그룹(최신순, 일일 내역과 같은 마크업).
+   - PC(≥1024px) 목록 모드는 달력+날짜 패널 2단 대신 한 장이 전체 폭을 차지해 빈 오른쪽 열이 없다.
+   ============================================================================ */
+.cal-tool-btn.active{background:#EAF1FF;color:#2563EB;border-color:#BFD4FB}
+.cal-tool-btn.active:hover{background:#DDE9FF;color:#1D4ED8}
+.home-list-card{padding:16px 14px 10px !important}
+.home-list-card .cal-v5-head{margin-bottom:8px;align-items:center}
+.home-list-card .daily-list-body{margin-top:2px}
+.home-list-card .daily-day-group{padding:9px 2px 6px;margin-top:0;border-radius:0}
+.home-list-card .daily-day-group + .daily-day-group{border-top:1px dashed var(--line);margin-top:4px;padding-top:11px}
+.home-list-card .daily-day-group:first-child{padding-top:4px}
+.home-list-card .daily-day-head{padding-left:0;padding-right:0}
+.home-list-card .empty{padding:30px 8px 22px}
+@media (min-width:1024px){
+  .view-root.v-home .home-grid.is-list{grid-template-columns:minmax(0,1fr)}
+  .view-root.v-home .home-grid.is-list .home-cal-card{grid-column:1/-1}
+  .home-list-card{padding:18px 20px 12px !important}
 }
 </style>
 </head>

@@ -1247,6 +1247,7 @@
     screen: 'login',
     loginTab: 'supabase',
     view: 'home',
+    homeCalMode: 'calendar', // v24 — 홈 탭 보기 모드 ('calendar' = 달력+선택날짜 패널 / 'list' = 같은 헤더 아래 날짜별 목록)
     anCat: '',              // 분석 — 트리맵/카테고리에서 고른 분류 필터 ('grp:식비' = 분류그룹 필터)
     anLevel: 'cat',         // 분석 — 카테고리별 지출 보기 단위 ('group' = 분류그룹 / 'cat' = 분류)
     anDonutOpen: false,     // 분석 — 도넛·분류그룹(기존 통계) 펼침
@@ -2833,13 +2834,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=23" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=24" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=23" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=24" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -3286,6 +3287,7 @@
     ui.catDrill = null;
     ui.settleDrill = null;
     ui.view = 'home';
+    ui.homeCalMode = 'calendar';
     ui.anCat = '';
     ui.anDonutOpen = false;
     ui.savingPlan = null;
@@ -4063,25 +4065,34 @@
     return { mk: mk, cells: cells, byDate: byDate, bookTxns: bookTxns, dows: dows, grid: grid, ws: ws, weekDays: weekDays, weekTxns: weekTxns, weekRows: weekRows, monthFull: monthFull };
   }
 
+  // v24 — 홈 달력/목록 카드 공용 헤더: < YYYY.MM > 월 이동 + [달력↔목록 · 할 일 · 공유 메모 · 검색]
+  //   두 모드 모두 같은 #homeCalCard 헤더를 쓰고, #homeDailyBtn 이 제자리에서 모드를 바꾼다.
+  function homeCalHeadHtml(isList) {
+    var mk = ui.month;
+    var ym = String(mk).slice(0, 4) + '.' + String(mk).slice(5, 7);
+    var toggleLabel = isList ? '달력으로 보기' : '목록으로 보기';
+    return '<div class="v-card-head cal-v5-head">' +
+      '<div class="cal-v5-title cal-month-nav" role="group" aria-label="달 이동">' +
+        '<button type="button" class="cal-month-arrow" id="homeMonthPrev" data-action="month-prev" aria-label="이전 달" title="이전 달">‹</button>' +
+        '<button type="button" class="cal-month-label" id="homeMonthLabel" data-action="month-today" title="이번 달로 이동">' + esc(ym) + '</button>' +
+        '<button type="button" class="cal-month-arrow" id="homeMonthNext" data-action="month-next" aria-label="다음 달" title="다음 달">›</button>' +
+      '</div>' +
+      '<div class="cal-head-tools" role="group" aria-label="달력 도구">' +
+        // v23 — 일자별 내역 버튼 → v24 부터는 홈 안에서 달력 ↔ 목록 모드 전환
+        '<button type="button" class="cal-tool-btn' + (isList ? ' active' : '') + '" id="homeDailyBtn" data-action="home-cal-mode" data-mode="' + (isList ? 'calendar' : 'list') + '" aria-label="' + toggleLabel + '" title="' + toggleLabel + '" aria-pressed="' + (isList ? 'true' : 'false') + '">' + svgIcon(isList ? 'calendar' : 'list') + '</button>' +
+        '<button type="button" class="cal-tool-btn" id="homeTodoBtn" data-action="quick-todo" aria-label="할 일" title="할 일">' + svgIcon('todo') + '</button>' +
+        '<button type="button" class="cal-tool-btn" id="homeMemoBtn" data-action="quick-memo" aria-label="공유 메모" title="공유 메모">' + svgIcon('memo') + '</button>' +
+        '<button type="button" class="cal-tool-btn" id="homeSearchBtn" data-action="nav" data-view="search" aria-label="검색" title="검색">' + svgIcon('search') + '</button>' +
+      '</div></div>';
+  }
+
   function calendarCardHtml(opt) {
     opt = opt || {};
     var m = buildCalendarModel();
     // v14 — 달력 카드 헤더: 제목 '달력'·부제목 대신 'YYYY.MM' 월 이동(< 2026.12 >) · 오른쪽 투두·메모·검색
     var ym = String(m.mk).slice(0, 4) + '.' + String(m.mk).slice(5, 7);
     var head = opt.home
-      ? '<div class="v-card-head cal-v5-head">' +
-          '<div class="cal-v5-title cal-month-nav" role="group" aria-label="달 이동">' +
-            '<button type="button" class="cal-month-arrow" id="homeMonthPrev" data-action="month-prev" aria-label="이전 달" title="이전 달">‹</button>' +
-            '<button type="button" class="cal-month-label" id="homeMonthLabel" data-action="month-today" title="이번 달로 이동">' + esc(ym) + '</button>' +
-            '<button type="button" class="cal-month-arrow" id="homeMonthNext" data-action="month-next" aria-label="다음 달" title="다음 달">›</button>' +
-          '</div>' +
-          '<div class="cal-head-tools" role="group" aria-label="달력 도구">' +
-            // v23 — 달력 헤더에 일자별 내역(일일 목록) 바로가기 버튼 (검색은 맨 오른쪽 유지)
-            '<button type="button" class="cal-tool-btn" id="homeDailyBtn" data-action="nav" data-view="daily" aria-label="일자별 내역" title="일자별 내역">' + svgIcon('list') + '</button>' +
-            '<button type="button" class="cal-tool-btn" id="homeTodoBtn" data-action="quick-todo" aria-label="할 일" title="할 일">' + svgIcon('todo') + '</button>' +
-            '<button type="button" class="cal-tool-btn" id="homeMemoBtn" data-action="quick-memo" aria-label="공유 메모" title="공유 메모">' + svgIcon('memo') + '</button>' +
-            '<button type="button" class="cal-tool-btn" id="homeSearchBtn" data-action="nav" data-view="search" aria-label="검색" title="검색">' + svgIcon('search') + '</button>' +
-          '</div></div>'
+      ? homeCalHeadHtml(false)
       : '<div class="cal-pc-head"><div class="cal-pc-title">' + esc(ym) + '</div></div>';
     var cls = opt.home ? 'v-card home-cal-card' : 'card cal-card';
     var idAttr = opt.home ? ' id="homeCalCard"' : '';
@@ -4157,13 +4168,48 @@
   // ===========================================================================
   // 9. 뷰: 일일 내역
   // ===========================================================================
-  function viewDaily() {
+  // v24 — 일일 내역(월 전체 날짜별 그룹) 데이터 모델. 홈 목록 모드와 viewDaily 가 같이 쓴다.
+  function dailyMonthData() {
     var range = periodRange(ui.month);
     var allMode = isAllBooks(ui.bookId);
     var all = store.transactions.filter(function (t) { return bookTxnMatch(t, ui.bookId) && t.date >= range.from && t.date <= range.to; });
     var byDate = {};
     all.forEach(function (t) { (byDate[t.date] = byDate[t.date] || []).push(t); });
     var dates = Object.keys(byDate).sort(function (a, b) { return a < b ? 1 : a > b ? -1 : 0; });
+    return { range: range, allMode: allMode, all: all, byDate: byDate, dates: dates };
+  }
+
+  // 날짜별 그룹 목록 마크업 — 날짜 최신순 · 날짜 헤더(건수/소계) · 거래 행(개인 가계부면 ✓ 정산 체크 포함)
+  function dailyDayGroupsHtml(data, opt) {
+    opt = opt || {};
+    var selecting = !!opt.selecting;
+    var groupCls = opt.groupClass || 'card daily-day-group';
+    var h = '';
+    data.dates.forEach(function (ds) {
+      var list = orderedDayTxns(ds, data.byDate[ds]);
+      var s = summarize(list);
+      h += '<div class="' + groupCls + '" data-date="' + esc(ds) + '" data-count="' + list.length + '" data-income="' + s.income + '" data-expense="' + s.expense + '" data-savings="' + s.savings + '">' +
+        '<div class="daily-day-head">' +
+          '<div class="daily-day-title"><b>' + esc(dateLabelKo(ds)) + '</b>' + (ds === todayYMD() ? ' <span class="badge accent">오늘</span>' : '') + '</div>' +
+          '<div class="daily-day-meta">' +
+            '<span class="badge">' + list.length + '건</span>' +
+            (s.income > 0 ? '<span class="daily-sum inc">수입 ' + fmtWon(s.income) + '</span>' : '') +
+            (s.expense > 0 ? '<span class="daily-sum exp">지출 ' + fmtWon(s.expense) + '</span>' : '') +
+            (s.savings > 0 ? '<span class="daily-sum sav">저축 ' + fmtWon(s.savings) + '</span>' : '') +
+            (s.income === 0 && s.expense === 0 && s.savings === 0 ? '<span class="muted small">내역</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="tx-list">' + (selecting
+          ? list.map(function (t) { return txItemHtml(t, { selectable: true, showBook: data.allMode }); }).join('')
+          : list.map(function (t) { return swipeItemHtml(t, { settle: true, showBook: data.allMode }); }).join('')) + '</div>' +
+      '</div>';
+    });
+    return h;
+  }
+
+  function viewDaily() {
+    var data = dailyMonthData();
+    var range = data.range, allMode = data.allMode, all = data.all, dates = data.dates;
     var selecting = selectionOn('daily');
     var addDate = (ui.selectedDate >= range.from && ui.selectedDate <= range.to) ? ui.selectedDate
       : ((todayYMD() >= range.from && todayYMD() <= range.to) ? todayYMD() : range.from);
@@ -4184,25 +4230,7 @@
       h += '<div class="card"><div class="empty"><span class="big">📭</span>이 기간의 내역이 없어요.<br>“＋ 내역 추가”로 기록해 보세요.</div></div>';
       return h;
     }
-    dates.forEach(function (ds) {
-      var list = orderedDayTxns(ds, byDate[ds]);
-      var s = summarize(list);
-      h += '<div class="card daily-day-group" data-date="' + esc(ds) + '" data-count="' + list.length + '" data-income="' + s.income + '" data-expense="' + s.expense + '" data-savings="' + s.savings + '">' +
-        '<div class="daily-day-head">' +
-          '<div class="daily-day-title"><b>' + esc(dateLabelKo(ds)) + '</b>' + (ds === todayYMD() ? ' <span class="badge accent">오늘</span>' : '') + '</div>' +
-          '<div class="daily-day-meta">' +
-            '<span class="badge">' + list.length + '건</span>' +
-            (s.income > 0 ? '<span class="daily-sum inc">수입 ' + fmtWon(s.income) + '</span>' : '') +
-            (s.expense > 0 ? '<span class="daily-sum exp">지출 ' + fmtWon(s.expense) + '</span>' : '') +
-            (s.savings > 0 ? '<span class="daily-sum sav">저축 ' + fmtWon(s.savings) + '</span>' : '') +
-            (s.income === 0 && s.expense === 0 && s.savings === 0 ? '<span class="muted small">내역</span>' : '') +
-          '</div>' +
-        '</div>' +
-        '<div class="tx-list">' + (selecting
-          ? list.map(function (t) { return txItemHtml(t, { selectable: true, showBook: allMode }); }).join('')
-          : list.map(function (t) { return swipeItemHtml(t, { settle: true, showBook: allMode }); }).join('')) + '</div>' +
-      '</div>';
-    });
+    h += dailyDayGroupsHtml(data, { selecting: selecting });
     return h;
   }
 
@@ -7221,7 +7249,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=23', badge: 'icons/icon-192.png?v=23',
+      body: body, icon: 'icons/icon-192.png?v=24', badge: 'icons/icon-192.png?v=24',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -7464,14 +7492,30 @@
     return { cells: cells, max: max, noTime: noTime, noTimeAmt: noTimeAmt };
   }
 
-  // ---- 홈 탭: 요약 스트립 + 달력 + 선택 날짜 패널 ----
+  // ---- 홈 탭: 요약 스트립 + 달력/목록 + (달력 모드) 선택 날짜 패널 ----
+  // v24 — #homeDailyBtn 이 홈 안에서 달력 ↔ 목록 모드를 즉시 전환한다(레거시 daily 화면으로 이동 없음).
+  function homeListCardHtml() {
+    var data = dailyMonthData();
+    var selecting = selectionOn('daily');
+    var h = '<div class="v-card home-cal-card home-list-card" id="homeCalCard" data-mode="list">' + homeCalHeadHtml(true);
+    h += selectBarHtml('daily');
+    if (!data.dates.length) {
+      h += '<div class="empty"><span class="big">📭</span>이 기간의 내역이 없어요.<br>“＋ 내역 추가”로 기록해 보세요.</div>';
+    } else {
+      h += '<div class="daily-list-body" id="homeListBody">' + dailyDayGroupsHtml(data, { selecting: selecting, groupClass: 'daily-day-group home-list-group' }) + '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
   function viewHome() {
     var mk = ui.month;
     var range = periodRange(mk);
     var txns = txnsFor(ui.bookId, range.from, range.to);
     var s = summarize(txns);
+    var isList = ui.homeCalMode === 'list';
 
-    var h = '<div class="home-grid">';
+    var h = '<div class="home-grid' + (isList ? ' is-list' : '') + '" data-home-mode="' + (isList ? 'list' : 'calendar') + '">';
     // 컴팩트 월 요약 스트립 (히어로 아래쪽에 살짝 겹침)
     h += '<div class="home-strip" id="homeSummaryStrip">' +
       '<div class="hs-item"><span class="hs-l">수입</span><b class="hs-v inc" id="homeStripIncome" data-value="' + s.income + '">' + esc(fmtCompactWon(s.income)) + '</b></div>' +
@@ -7484,9 +7528,14 @@
     //   (홈에서는 #summaryBar 가 숨겨져 있어 여기서만 렌더한다 — #settleSummary id 중복 없음)
     h += (isSettleLedgerBook(ui.bookId) ? settleSummaryHtml() : '');
 
-    // 달력 카드 + 선택한 날짜 내역 패널 (좌우 스와이프로 달/날 이동)
-    h += calendarCardHtml({ home: true });
-    h += '<div class="card day-panel home-cal-day" id="dayPanel" data-swipe="day">' + dayPanelHtml() + '</div>';
+    if (isList) {
+      // 목록 모드: 같은 헤더 아래 달 전체 일자별 내역(최신순)만 스왑 — 선택 날짜 패널 없음
+      h += homeListCardHtml();
+    } else {
+      // 달력 카드 + 선택한 날짜 내역 패널 (좌우 스와이프로 달/날 이동)
+      h += calendarCardHtml({ home: true });
+      h += '<div class="card day-panel home-cal-day" id="dayPanel" data-swipe="day">' + dayPanelHtml() + '</div>';
+    }
     h += '</div>';
     return h;
   }
@@ -8092,6 +8141,8 @@
     closeModal();
     resetSelection();
     ui.view = view;
+    // v24 — 홈 탭으로 돌아오면 항상 달력 모드(달력 + 선택 날짜 패널)로 시작한다.
+    if (view === 'home') ui.homeCalMode = 'calendar';
     if (view === 'settings') ui.settingsTab = '';
     renderApp();
     scrollAppTop();
@@ -11963,6 +12014,16 @@
       }
 
       case 'nav': navigate(el.dataset.view); break;
+      case 'home-cal-mode': {
+        // v24 — 홈 안에서 달력 ↔ 일자별 목록 전환 (ui.view 는 'home' 유지)
+        var hcmNext = el.dataset.mode === 'calendar' ? 'calendar' : 'list';
+        if (ui.homeCalMode === hcmNext) hcmNext = hcmNext === 'list' ? 'calendar' : 'list';
+        ui.homeCalMode = hcmNext;
+        ui.dayEdit = false;
+        resetSelection();
+        renderApp();
+        break;
+      }
       case 'card-usage-more': ui.cardUsageShowZero = !ui.cardUsageShowZero; renderApp(); break;
       case 'side-settings': {
         var sideTab = el.dataset.tab || '';
@@ -14018,7 +14079,7 @@
       if (!t || !t.closest) return;
       if (ui.view !== 'home' && ui.view !== 'calendar') return;
       if (ui.select && ui.select.on) return;
-      var cal = t.closest('#homeCalCard, .cal-card');
+      var cal = t.closest('[data-swipe="cal"], .cal-card');
       var day = cal ? null : t.closest('#dayPanel');
       if (!cal && !day) return;
       if (day) {
