@@ -11,11 +11,11 @@
      그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 색을 JS(syncStatusBarColor)로 바꿔 칠한다.
      기본(로딩·로그인)은 순백 #FFFFFF, 앱 히어로 화면에서는 히어로 y=0 색(#2563EB)과 똑같이 맞춘다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=24">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=24">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=24">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=24">
-<link rel="manifest" href="manifest.webmanifest?v=24">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=25">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=25">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=25">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=25">
+<link rel="manifest" href="manifest.webmanifest?v=25">
 <title>정가계부 — 가족·부부와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -741,7 +741,13 @@ ul{margin:0;padding:0}
 .day-tools{display:flex;align-items:center;gap:4px;flex:none}
 .select-bar{display:flex;flex-direction:column;gap:6px;padding:8px 8px 9px;margin:0 0 6px;border:1px solid var(--accent);border-radius:12px;background:var(--accent-soft);min-width:0}
 .select-bar .row{flex-wrap:wrap;row-gap:5px}
-.select-bar .sb-count{font-size:12px;font-weight:800;color:var(--accent-ink);margin-right:auto}
+/* v25 — 'N건 선택' 옆에 선택 항목 합계(수입 +/지출 − · 저축 따로) · 좁은 화면에서는 줄바꿈으로 버튼과 겹치지 않게 */
+.select-bar .sb-count{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:3px 7px;min-width:0;max-width:100%;font-size:12px;font-weight:800;color:var(--accent-ink);margin-right:auto}
+.select-bar .sb-count-n{white-space:nowrap}
+.select-bar .sb-sum,.select-bar .sb-sav{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:800}
+.select-bar .sb-sum{font-size:12.5px}
+.select-bar .sb-sum.zero{color:var(--ink-2)}
+.select-bar .sb-sav{font-size:11.5px}
 .select-bar .sb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}
 .select-bar .sb-grid .btn{min-width:0;padding:5px 4px;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bulk-date-opts{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
@@ -5199,13 +5205,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=24" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=25" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=24" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=25" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -6262,8 +6268,22 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (!selectionOn(scope)) return '';
     var n = ui.select.ids.length;
     var dis = n ? '' : ' disabled';
+    // v25 — 선택한 항목의 합계(수입 +/지출 −, summarize() 와 같은 기준 · 저축은 따로)를 'N건 선택' 바로 옆에 표시
+    var sumHtml = '';
+    if (n) {
+      var selSum = summarize(bulkSelectedTxns());
+      var sumParts = [];
+      if (selSum.income > 0 || selSum.expense > 0) {
+        var sumCls = selSum.total > 0 ? 'inc' : (selSum.total < 0 ? 'exp' : 'zero');
+        var sumTxt = selSum.total > 0 ? '+' + fmtNum(selSum.total) + '원'
+          : (selSum.total < 0 ? '−' + fmtNum(Math.abs(selSum.total)) + '원' : '0원');
+        sumParts.push('<span class="sb-sum ' + sumCls + '">' + sumTxt + '</span>');
+      }
+      if (selSum.savings > 0) sumParts.push('<span class="sb-sav sav">저축 ' + fmtNum(selSum.savings) + '원</span>');
+      sumHtml = sumParts.join('');
+    }
     return '<div class="select-bar" id="selectBar">' +
-      '<div class="row sb-head"><span class="sb-count">' + n + '건 선택</span>' +
+      '<div class="row sb-head"><span class="sb-count"><span class="sb-count-n">' + n + '건 선택</span>' + sumHtml + '</span>' +
         '<button type="button" class="btn xs" data-action="select-all" data-scope="' + esc(scope) + '">전체 선택</button>' +
         '<button type="button" class="btn xs" data-action="select-mode-off">선택 취소</button></div>' +
       '<div class="sb-grid">' +
@@ -9614,7 +9634,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=24', badge: 'icons/icon-192.png?v=24',
+      body: body, icon: 'icons/icon-192.png?v=25', badge: 'icons/icon-192.png?v=25',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {

@@ -2834,13 +2834,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=24" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=25" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=24" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=25" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -3897,8 +3897,22 @@
     if (!selectionOn(scope)) return '';
     var n = ui.select.ids.length;
     var dis = n ? '' : ' disabled';
+    // v25 — 선택한 항목의 합계(수입 +/지출 −, summarize() 와 같은 기준 · 저축은 따로)를 'N건 선택' 바로 옆에 표시
+    var sumHtml = '';
+    if (n) {
+      var selSum = summarize(bulkSelectedTxns());
+      var sumParts = [];
+      if (selSum.income > 0 || selSum.expense > 0) {
+        var sumCls = selSum.total > 0 ? 'inc' : (selSum.total < 0 ? 'exp' : 'zero');
+        var sumTxt = selSum.total > 0 ? '+' + fmtNum(selSum.total) + '원'
+          : (selSum.total < 0 ? '−' + fmtNum(Math.abs(selSum.total)) + '원' : '0원');
+        sumParts.push('<span class="sb-sum ' + sumCls + '">' + sumTxt + '</span>');
+      }
+      if (selSum.savings > 0) sumParts.push('<span class="sb-sav sav">저축 ' + fmtNum(selSum.savings) + '원</span>');
+      sumHtml = sumParts.join('');
+    }
     return '<div class="select-bar" id="selectBar">' +
-      '<div class="row sb-head"><span class="sb-count">' + n + '건 선택</span>' +
+      '<div class="row sb-head"><span class="sb-count"><span class="sb-count-n">' + n + '건 선택</span>' + sumHtml + '</span>' +
         '<button type="button" class="btn xs" data-action="select-all" data-scope="' + esc(scope) + '">전체 선택</button>' +
         '<button type="button" class="btn xs" data-action="select-mode-off">선택 취소</button></div>' +
       '<div class="sb-grid">' +
@@ -7249,7 +7263,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=24', badge: 'icons/icon-192.png?v=24',
+      body: body, icon: 'icons/icon-192.png?v=25', badge: 'icons/icon-192.png?v=25',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {

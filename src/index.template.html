@@ -11,11 +11,11 @@
      그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 색을 JS(syncStatusBarColor)로 바꿔 칠한다.
      기본(로딩·로그인)은 순백 #FFFFFF, 앱 히어로 화면에서는 히어로 y=0 색(#2563EB)과 똑같이 맞춘다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=24">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=24">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=24">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=24">
-<link rel="manifest" href="manifest.webmanifest?v=24">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=25">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=25">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=25">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=25">
+<link rel="manifest" href="manifest.webmanifest?v=25">
 <title>정가계부 — 가족·부부와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -741,7 +741,13 @@ ul{margin:0;padding:0}
 .day-tools{display:flex;align-items:center;gap:4px;flex:none}
 .select-bar{display:flex;flex-direction:column;gap:6px;padding:8px 8px 9px;margin:0 0 6px;border:1px solid var(--accent);border-radius:12px;background:var(--accent-soft);min-width:0}
 .select-bar .row{flex-wrap:wrap;row-gap:5px}
-.select-bar .sb-count{font-size:12px;font-weight:800;color:var(--accent-ink);margin-right:auto}
+/* v25 — 'N건 선택' 옆에 선택 항목 합계(수입 +/지출 − · 저축 따로) · 좁은 화면에서는 줄바꿈으로 버튼과 겹치지 않게 */
+.select-bar .sb-count{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:3px 7px;min-width:0;max-width:100%;font-size:12px;font-weight:800;color:var(--accent-ink);margin-right:auto}
+.select-bar .sb-count-n{white-space:nowrap}
+.select-bar .sb-sum,.select-bar .sb-sav{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:800}
+.select-bar .sb-sum{font-size:12.5px}
+.select-bar .sb-sum.zero{color:var(--ink-2)}
+.select-bar .sb-sav{font-size:11.5px}
 .select-bar .sb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}
 .select-bar .sb-grid .btn{min-width:0;padding:5px 4px;font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bulk-date-opts{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
