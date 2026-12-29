@@ -2833,13 +2833,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=20" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=21" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=20" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=21" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -3502,12 +3502,14 @@
       (settleSummaryVisible() ? settleSummaryHtml() : '');
   }
 
-  // ---- 개인 가계부('나' · '상대') : 선택한 월의 미정산 / 정산 완료 지출 합산 ----
+  // ---- 개인 가계부(이름 무관) : 선택한 월의 미정산 / 정산 완료 지출 합산 ----
+  //   v21 — 공용·고정 가계부가 아닌 실제 가계부는 모두 개인 가계부로 본다.
+  //   (이관된 가구처럼 개인 가계부 이름이 '은호' · '소이' 같은 닉네임이어도 동작한다)
   function isSettleLedgerBook(bookId) {
     var b = bookById(bookId);
-    if (!b) return false;
-    var n = displayBookName(b);
-    return n === '나' || n === '상대';
+    if (!b || b.isVirtual) return false;
+    if (isSharedBook(b) || isFixedBook(b)) return false;
+    return true;
   }
   function settleMonthStats(bookId, month) {
     var range = periodRange(month);
@@ -3751,8 +3753,8 @@
         '<div class="tx-title">' + esc(txnTitle(t)) + '</div>' +
         '<div class="tx-meta">' + meta + '</div>' +
       '</div>';
-    // v20 — 개인 가계부('나' · '상대') 판별을 이름 기준 isSettleLedgerBook 으로 통일(하드코딩 UUID 제거).
-    // 정산 합산(settleMonthStats)·모아보기·수정 모달과 같은 기준이며, 지출 행에만 표시한다.
+    // v20~v21 — 개인 가계부(이름 무관 · 공용/고정 제외) 판별을 isSettleLedgerBook 으로 통일(하드코딩 UUID·이름 제거).
+    // 정산 합산(settleMonthStats)·모아보기·수정 모달·바로 이동 버튼과 같은 기준이며, 지출 행에만 표시한다.
     var showSettle = !!opts.settle && !selectingNow && t.kind === 'expense' && isSettleLedgerBook(t.bookId);
     var settled = t.settlementStatus === 'settled';
     var settleHtml = showSettle ? '<button type="button" class="settle-check' + (settled ? ' on' : '') + '" data-action="toggle-settle" data-id="' + esc(t.id) + '" role="checkbox" aria-checked="' + (settled ? 'true' : 'false') + '" aria-label="정산 완료"><span class="sc-box" aria-hidden="true">✓</span>정산</button>' : '';
@@ -7216,7 +7218,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=20', badge: 'icons/icon-192.png?v=20',
+      body: body, icon: 'icons/icon-192.png?v=21', badge: 'icons/icon-192.png?v=21',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -8718,7 +8720,7 @@
         '<div class="form-grid two tx-datetime mt8">' +
           '<div class="field"><label>금액 (원)</label><input type="text" class="input tx-amount-input" name="amount" inputmode="none" placeholder="0" value="' + esc(t ? fmtNum(t.amount) : '') + '" required autocomplete="off"></div>' +
           '<div class="field"><label>가계부</label><select class="select" name="bookId">' + bookOptionsHtml(bookId) + '</select>' +
-            (function () { var qbs = switchBookList().filter(function (b) { var bn = displayBookName(b); return bn === '나' || bn === '상대'; }); return qbs.length ? '<div class="tx-quick-books" role="group" aria-label="가계부 바로 이동">' + qbs.map(function (b) { return '<button type="button" class="tx-qb" data-action="tx-quick-book" data-book="' + esc(b.id) + '">' + esc(displayBookName(b)) + '</button>'; }).join('') + '</div>' : ''; })() +
+            (function () { var qbs = switchBookList().filter(function (b) { return isSettleLedgerBook(b.id); }); return qbs.length ? '<div class="tx-quick-books" role="group" aria-label="가계부 바로 이동">' + qbs.map(function (b) { return '<button type="button" class="tx-qb" data-action="tx-quick-book" data-book="' + esc(b.id) + '">' + esc(displayBookName(b)) + '</button>'; }).join('') + '</div>' : ''; })() +
           '</div>' +
         '</div>' +
         '<div class="mt8">' +
