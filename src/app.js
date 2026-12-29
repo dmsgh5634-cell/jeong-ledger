@@ -2834,13 +2834,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=27" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=28" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=27" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=28" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -7272,7 +7272,7 @@
     if (notifyPermission() !== 'granted') return false;
     var isTxnTag = !!(tagId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(tagId)));
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=27', badge: 'icons/icon-192.png?v=27',
+      body: body, icon: 'icons/icon-192.png?v=28', badge: 'icons/icon-192.png?v=28',
       tag: isTxnTag ? ('jeong-txn-' + tagId) : ('jeong-ledger-' + (tagId || Date.now())),
       data: { url: isTxnTag ? (WEB_APP_URL + '?tx=' + encodeURIComponent(tagId)) : WEB_APP_URL, txnId: isTxnTag ? String(tagId) : null }
     };
@@ -10855,9 +10855,17 @@
       if (fromRequest) return fromRequest;
       return detectOwnerFromText(text);
     }
+    // 카드 이름에 소유자 힌트가 들어 있는지 — 성(姓)이 붙은 3글자 한글 이름('이은호')은 성을 뗀 2글자('은호')가
+    // 카드 이름('은호네이버')에 들어 있어도 같은 소유자로 본다(카드 이름에는 보통 성을 넣지 않는다).
     function cardMatchesOwner(c, ownerKey) {
       if (!ownerKey) return false;
-      return String(c.name || '').replace(/\s+/g, '').toLowerCase().indexOf(ownerKey) >= 0;
+      var nm = String(c.name || '').replace(/\s+/g, '').toLowerCase();
+      if (nm.indexOf(ownerKey) >= 0) return true;
+      if (/^[가-힣]{3}$/.test(ownerKey) && COMMON_SURNAME_CHARS.indexOf(ownerKey.charAt(0)) >= 0) {
+        var given = ownerKey.slice(1);
+        if (given.length === 2 && nm.indexOf(given) >= 0) return true;
+      }
+      return false;
     }
     function matchCard(parsed, cards) {
       if (parsed.channel !== 'card' || !parsed.issuer) return { card: null, confidence: 'none' };

@@ -465,6 +465,50 @@ runCase('E8  꺼진 다중 키워드 규칙은 매칭되지 않음', {
 }, { status: 'ok', routeBookId: null, categoryId: 'cat_clinic' });
 
 // ===========================================================================
+// G. v28 — 성(姓) 붙은 3글자 소유자 이름과 2글자 카드 이름 매칭
+//   재현: '이은호 님, 현대 네이버 승인' 에 카드 [은호네이버, 소이네이버] 가 있으면
+//         기존에는 ownerKey '이은호' 가 '은호네이버'.indexOf('이은호') 로 실패해
+//         가나다순으로 '소이네이버' 가 잘못 선택됐다.
+// ===========================================================================
+const RECV_V28 = new Date('2026-12-30T01:23:00Z'); // 2026-12-30 10:23 KST
+const V28_TEXT = '이은호 님, 현대 네이버 승인 \n111원 일시불, 12/30 10:23 \n테스트\n누적694,412원';
+const V28_SOI_TEXT = '김소이 님, 현대 네이버 승인 \n111원 일시불, 12/30 10:23 \n테스트\n누적694,412원';
+const V28_CARDS = [c('은호네이버', '현대', 'credit'), c('소이네이버', '현대', 'credit')];
+
+runCase('G1  이은호 님 · 구성원 [이은호, 김소이] → 은호네이버', {
+  members: ['이은호', '김소이'], text: V28_TEXT, cards: V28_CARDS, receivedAt: RECV_V28,
+}, { status: 'ok', card: '은호네이버', confidence: 'high', owner: '이은호', amount: 111, date: '2026-12-30', time: '10:23', merchant: '테스트' });
+
+runCase('G2  이은호 님 · 구성원 [은호, 소이] → 은호네이버', {
+  members: ['은호', '소이'], text: V28_TEXT, cards: V28_CARDS, receivedAt: RECV_V28,
+}, { status: 'ok', card: '은호네이버', confidence: 'high', owner: '은호', amount: 111 });
+
+runCase('G3  이은호 님 · 구성원 [은호, 소이] · ownerHint 이은호 → 은호네이버', {
+  members: ['은호', '소이'], text: V28_TEXT, cards: V28_CARDS, receivedAt: RECV_V28, ownerHint: '이은호',
+}, { status: 'ok', card: '은호네이버', confidence: 'high', owner: '이은호', amount: 111 });
+
+runCase('G3-2  이은호 님 · 구성원 [이은호, 김소이] · ownerHint 이은호 → 은호네이버', {
+  members: ['이은호', '김소이'], text: V28_TEXT, cards: V28_CARDS, receivedAt: RECV_V28, ownerHint: '이은호',
+}, { status: 'ok', card: '은호네이버', confidence: 'high', owner: '이은호' });
+
+runCase('G4  김소이 님 · 구성원 [이은호, 김소이] → 소이네이버', {
+  members: ['이은호', '김소이'], text: V28_SOI_TEXT, cards: V28_CARDS, receivedAt: RECV_V28,
+}, { status: 'ok', card: '소이네이버', confidence: 'high', owner: '김소이', amount: 111 });
+
+runCase('G4-2  김소이 님 · 구성원 [은호, 소이] → 소이네이버', {
+  members: ['은호', '소이'], text: V28_SOI_TEXT, cards: V28_CARDS, receivedAt: RECV_V28,
+}, { status: 'ok', card: '소이네이버', confidence: 'high', owner: '소이' });
+
+runCase('G5  흔한 성이 아닌 3글자 힌트(미은호)는 성을 떼지 않아 은호네이버로 오매칭하지 않음', {
+  members: ['은호', '소이'], text: V28_TEXT, cards: V28_CARDS, receivedAt: RECV_V28, ownerHint: '미은호',
+}, { status: 'ok', card: '소이네이버', confidence: 'medium', owner: '미은호' });
+
+runCase('G6  기존 전체 ownerKey 포함 매칭 유지 — 카드 이름이 이은호네이버면 그대로 일치', {
+  members: ['이은호', '김소이'], text: V28_TEXT, receivedAt: RECV_V28,
+  cards: [c('이은호네이버', '현대', 'credit'), c('소이네이버', '현대', 'credit')],
+}, { status: 'ok', card: '이은호네이버', confidence: 'high', owner: '이은호' });
+
+// ===========================================================================
 // F. 구조 검사 — 두 구현 블록 동일성 · 구현 간 결과 패리티
 // ===========================================================================
 check('E1 app.js SmsJs 블록과 index.ts createSmsJs 안의 SmsJs 블록이 완전히 동일', APP_BLOCK === extractAppBlock(EDGE_BLOCK),

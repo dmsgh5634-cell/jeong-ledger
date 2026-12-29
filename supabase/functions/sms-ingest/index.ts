@@ -526,9 +526,17 @@ function createSmsJs(memberNames) {
       if (fromRequest) return fromRequest;
       return detectOwnerFromText(text);
     }
+    // 카드 이름에 소유자 힌트가 들어 있는지 — 성(姓)이 붙은 3글자 한글 이름('이은호')은 성을 뗀 2글자('은호')가
+    // 카드 이름('은호네이버')에 들어 있어도 같은 소유자로 본다(카드 이름에는 보통 성을 넣지 않는다).
     function cardMatchesOwner(c, ownerKey) {
       if (!ownerKey) return false;
-      return String(c.name || '').replace(/\s+/g, '').toLowerCase().indexOf(ownerKey) >= 0;
+      var nm = String(c.name || '').replace(/\s+/g, '').toLowerCase();
+      if (nm.indexOf(ownerKey) >= 0) return true;
+      if (/^[가-힣]{3}$/.test(ownerKey) && COMMON_SURNAME_CHARS.indexOf(ownerKey.charAt(0)) >= 0) {
+        var given = ownerKey.slice(1);
+        if (given.length === 2 && nm.indexOf(given) >= 0) return true;
+      }
+      return false;
     }
     function matchCard(parsed, cards) {
       if (parsed.channel !== 'card' || !parsed.issuer) return { card: null, confidence: 'none' };
