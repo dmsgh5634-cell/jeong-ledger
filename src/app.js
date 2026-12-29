@@ -2833,13 +2833,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=22" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=23" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=22" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=23" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -4076,6 +4076,8 @@
             '<button type="button" class="cal-month-arrow" id="homeMonthNext" data-action="month-next" aria-label="다음 달" title="다음 달">›</button>' +
           '</div>' +
           '<div class="cal-head-tools" role="group" aria-label="달력 도구">' +
+            // v23 — 달력 헤더에 일자별 내역(일일 목록) 바로가기 버튼 (검색은 맨 오른쪽 유지)
+            '<button type="button" class="cal-tool-btn" id="homeDailyBtn" data-action="nav" data-view="daily" aria-label="일자별 내역" title="일자별 내역">' + svgIcon('list') + '</button>' +
             '<button type="button" class="cal-tool-btn" id="homeTodoBtn" data-action="quick-todo" aria-label="할 일" title="할 일">' + svgIcon('todo') + '</button>' +
             '<button type="button" class="cal-tool-btn" id="homeMemoBtn" data-action="quick-memo" aria-label="공유 메모" title="공유 메모">' + svgIcon('memo') + '</button>' +
             '<button type="button" class="cal-tool-btn" id="homeSearchBtn" data-action="nav" data-view="search" aria-label="검색" title="검색">' + svgIcon('search') + '</button>' +
@@ -7219,7 +7221,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=22', badge: 'icons/icon-192.png?v=22',
+      body: body, icon: 'icons/icon-192.png?v=23', badge: 'icons/icon-192.png?v=23',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
