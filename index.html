@@ -11,11 +11,11 @@
      그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 색을 JS(syncStatusBarColor)로 바꿔 칠한다.
      기본(로딩·로그인)은 순백 #FFFFFF, 앱 히어로 화면에서는 히어로 y=0 색(#2563EB)과 똑같이 맞춘다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=21">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=21">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=21">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=21">
-<link rel="manifest" href="manifest.webmanifest?v=21">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=22">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=22">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=22">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=22">
+<link rel="manifest" href="manifest.webmanifest?v=22">
 <title>정가계부 — 가족·부부와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -817,6 +817,9 @@ ul{margin:0;padding:0}
 /* 6-b) 개인 가계부(나·상대) 월 미정산 / 정산 완료 합산 줄 · 모아보기 팝업 */
 .settle-summary{display:flex;gap:6px;margin-top:6px;min-width:0}
 @media (min-width:1024px){ .settle-summary{max-width:560px} }
+/* v22 — 홈 탭(개인 가계부)에서 홈 요약 스트립 바로 아래에 붙는 미정산 / 정산 완료 합산 줄 */
+.view-root.v-home .home-grid>.settle-summary{margin-top:8px}
+@media (min-width:1024px){ .view-root.v-home .home-grid>.settle-summary{grid-column:1/-1;margin-top:8px} }
 .settle-pill{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:4px;padding:5px 8px 5px 9px;border-radius:11px;border:1px solid var(--line);background:var(--surface);box-shadow:0 1px 2px rgba(30,36,33,.04);text-align:left;white-space:nowrap;overflow:hidden;line-height:1.35}
 .settle-pill:active{transform:translateY(1px)}
 .settle-pill .ss-lbl{flex:none;font-size:10px;font-weight:800;letter-spacing:-.01em}
@@ -5174,13 +5177,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=21" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=22" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=21" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=22" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -5865,7 +5868,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     return { unsettled: unsettled, settled: settled };
   }
   function settleSummaryVisible() {
-    return (ui.view === 'calendar' || ui.view === 'daily') && isSettleLedgerBook(ui.bookId);
+    // v22 — 홈 탭에서도 개인 가계부면 미정산 / 정산 완료 합산을 보여 준다(홈은 #summaryBar 대신 viewHome 안에 렌더).
+    return (ui.view === 'home' || ui.view === 'calendar' || ui.view === 'daily') && isSettleLedgerBook(ui.bookId);
   }
   function settleSummaryHtml() {
     var st = settleMonthStats(ui.bookId, ui.month);
@@ -9559,7 +9563,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=21', badge: 'icons/icon-192.png?v=21',
+      body: body, icon: 'icons/icon-192.png?v=22', badge: 'icons/icon-192.png?v=22',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -9817,6 +9821,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       '<div class="hs-item"><span class="hs-l">저축</span><b class="hs-v sav" id="homeStripSavings" data-value="' + s.savings + '">' + esc(fmtCompactWon(s.savings)) + '</b></div>' +
       '<div class="hs-item"><span class="hs-l">합계</span><b class="hs-v" id="homeStripTotal" data-value="' + s.total + '">' + esc(fmtCompactWon(s.total)) + '</b></div>' +
     '</div>';
+
+    // v22 — 개인 가계부(공용·고정 제외)면 홈 요약 스트립 바로 아래에 미정산 / 정산 완료 합산 표시.
+    //   (홈에서는 #summaryBar 가 숨겨져 있어 여기서만 렌더한다 — #settleSummary id 중복 없음)
+    h += (isSettleLedgerBook(ui.bookId) ? settleSummaryHtml() : '');
 
     // 달력 카드 + 선택한 날짜 내역 패널 (좌우 스와이프로 달/날 이동)
     h += calendarCardHtml({ home: true });
