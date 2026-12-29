@@ -2834,13 +2834,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=28" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=29" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=28" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=29" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -7133,6 +7133,8 @@
           '<span class="notif-head-count' + (unread ? '' : ' zero') + '" id="notifHeadCount">안 읽음 ' + unread + '</span></div>' +
         '<div class="notif-head-tools">' +
           '<button type="button" class="btn xs" id="notifReadAllBtn" data-action="notif-read-all"' + (unread ? '' : ' disabled') + '>모두 읽음</button>' +
+          // v29 — 알림 설정 바로가기: 알림 시트를 닫고 설정 → 기록 알림(백그라운드 푸시 알림 카드)으로 이동
+          '<button type="button" class="notif-gear-btn" id="notifSettingsBtn" data-action="notif-settings" aria-label="알림 설정" title="알림 설정">' + svgIcon('settings') + '</button>' +
           '<button class="modal-close" type="button" data-action="modal-close" aria-label="닫기">✕</button>' +
         '</div>' +
       '</div>';
@@ -7146,6 +7148,47 @@
     h += '<p class="notif-foot-note">앱을 열어 둔 동안 실시간으로 알림이 업데이트돼요.</p>';
     h += '</div></div>';
     openModal(h);
+  }
+  // v29 — 알림 시트의 '알림 설정' 바로가기: 시트를 닫고 설정 → 기록 알림 탭으로 이동해
+  //   '📲 백그라운드 푸시 알림' 카드로 스크롤(scrollIntoView)하고 잠깐 강조한다.
+  var NOTIF_FLASH = { timer: null };
+  function notifFlashSettingsCards() {
+    var card = byId('pushCard');
+    if (!card) return;
+    try {
+      if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    } catch (e) { /* ignore */ }
+    var cards = [card];
+    var rec = document.querySelector('.notify-card:not(.push-card)');
+    if (rec) cards.push(rec);
+    cards.forEach(function (c) {
+      c.classList.remove('notif-flash');
+      void c.offsetWidth; // animation 재시작
+      c.classList.add('notif-flash');
+    });
+    if (NOTIF_FLASH.timer) clearTimeout(NOTIF_FLASH.timer);
+    NOTIF_FLASH.timer = setTimeout(function () {
+      cards.forEach(function (c) { c.classList.remove('notif-flash'); });
+      NOTIF_FLASH.timer = null;
+    }, 1800);
+  }
+  function notifOpenSettings() {
+    if (!store) return;
+    closeModal();
+    resetSelection();
+    ui.catDrill = null;
+    ui.settleDrill = null;
+    ui.view = 'settings';
+    ui.settingsTab = 'notify';
+    renderApp();
+    scrollAppTop();
+    notifFlashSettingsCards();
+    // pushRefreshState 가 끝나면 renderApp 이 한 번 더 그린다(구독 상태 갱신) → 그 뒤에도 카드로 스크롤·강조를 다시 맞춘다
+    pushRefreshState().then(function () {
+      if (ui.screen !== 'app' || ui.view !== 'settings' || ui.settingsTab !== 'notify') return;
+      renderApp();
+      notifFlashSettingsCards();
+    }, function () { /* ignore */ });
   }
   function notifMarkRead(ids) {
     var st = notifUserState(true);
@@ -7272,7 +7315,7 @@
     if (notifyPermission() !== 'granted') return false;
     var isTxnTag = !!(tagId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(tagId)));
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=28', badge: 'icons/icon-192.png?v=28',
+      body: body, icon: 'icons/icon-192.png?v=29', badge: 'icons/icon-192.png?v=29',
       tag: isTxnTag ? ('jeong-txn-' + tagId) : ('jeong-ledger-' + (tagId || Date.now())),
       data: { url: isTxnTag ? (WEB_APP_URL + '?tx=' + encodeURIComponent(tagId)) : WEB_APP_URL, txnId: isTxnTag ? String(tagId) : null }
     };
@@ -12280,6 +12323,7 @@
       case 'quick-todo': openTodoSheet(); break;
       case 'quick-memo': openMemoSheet(); break;
       case 'notif-open': openNotifSheet(); break;
+      case 'notif-settings': notifOpenSettings(); break;
       case 'notif-read-all':
         notifReadAll();
         renderApp();

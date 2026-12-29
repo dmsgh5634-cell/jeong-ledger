@@ -11,11 +11,11 @@
      그래서 상태바 스타일 태그는 두지 않고(기본), 아래 .ios-top-strip 색을 JS(syncStatusBarColor)로 바꿔 칠한다.
      기본(로딩·로그인)은 순백 #FFFFFF, 앱 히어로 화면에서는 히어로 y=0 색(#2563EB)과 똑같이 맞춘다. -->
 <meta name="apple-mobile-web-app-title" content="정가계부">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=28">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=28">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=28">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=28">
-<link rel="manifest" href="manifest.webmanifest?v=28">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=29">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=29">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=29">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=29">
+<link rel="manifest" href="manifest.webmanifest?v=29">
 <title>정가계부 — 가족·부부와 함께 쓰는 가계부</title>
 <style>
 /* ============================== 기본 / 토큰 ============================== */
@@ -1291,6 +1291,14 @@ input[type="month"]{-webkit-appearance:none;appearance:none;display:block;width:
 .notif-head-count{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:10.5px;font-weight:800;white-space:nowrap}
 .notif-head-count.zero{background:var(--surface-3);color:var(--muted)}
 .notif-head-tools{display:flex;align-items:center;gap:6px;flex:none}
+/* v29 — 알림 시트 헤더의 알림 설정 바로가기 버튼 + 이동 후 잠깐 강조 */
+.notif-gear-btn{width:32px;height:32px;border-radius:50%;background:var(--surface-3);display:inline-flex;align-items:center;justify-content:center;color:var(--ink-2);flex:none;transition:background .15s,color .15s}
+.notif-gear-btn:hover{background:#e3e8f0;color:var(--ink)}
+.notif-gear-btn:active{transform:scale(.96)}
+.notif-gear-btn svg{width:17px;height:17px;display:block}
+.notify-card.notif-flash{animation:notifFlash 1.8s ease-out 1}
+@keyframes notifFlash{0%{box-shadow:0 0 0 0 rgba(37,99,235,.5)}20%{box-shadow:0 0 0 4px rgba(37,99,235,.32),0 6px 20px rgba(15,23,42,.06)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0),0 6px 20px rgba(15,23,42,.06)}}
+@media (prefers-reduced-motion:reduce){ .notify-card.notif-flash{animation:none;box-shadow:0 0 0 3px rgba(37,99,235,.35)} }
 .notif-list{display:flex;flex-direction:column;gap:2px;margin:0 -4px}
 .notif-item{display:grid;grid-template-columns:14px minmax(0,1fr);gap:7px;align-items:start;width:100%;text-align:left;padding:10px 6px;border-radius:12px;border:1px solid transparent;background:transparent;min-width:0}
 .notif-item:hover,.notif-item:active{background:var(--surface-2)}
@@ -5205,13 +5213,13 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=28" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=29" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=28" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=29" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -9504,6 +9512,8 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
           '<span class="notif-head-count' + (unread ? '' : ' zero') + '" id="notifHeadCount">안 읽음 ' + unread + '</span></div>' +
         '<div class="notif-head-tools">' +
           '<button type="button" class="btn xs" id="notifReadAllBtn" data-action="notif-read-all"' + (unread ? '' : ' disabled') + '>모두 읽음</button>' +
+          // v29 — 알림 설정 바로가기: 알림 시트를 닫고 설정 → 기록 알림(백그라운드 푸시 알림 카드)으로 이동
+          '<button type="button" class="notif-gear-btn" id="notifSettingsBtn" data-action="notif-settings" aria-label="알림 설정" title="알림 설정">' + svgIcon('settings') + '</button>' +
           '<button class="modal-close" type="button" data-action="modal-close" aria-label="닫기">✕</button>' +
         '</div>' +
       '</div>';
@@ -9517,6 +9527,47 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     h += '<p class="notif-foot-note">앱을 열어 둔 동안 실시간으로 알림이 업데이트돼요.</p>';
     h += '</div></div>';
     openModal(h);
+  }
+  // v29 — 알림 시트의 '알림 설정' 바로가기: 시트를 닫고 설정 → 기록 알림 탭으로 이동해
+  //   '📲 백그라운드 푸시 알림' 카드로 스크롤(scrollIntoView)하고 잠깐 강조한다.
+  var NOTIF_FLASH = { timer: null };
+  function notifFlashSettingsCards() {
+    var card = byId('pushCard');
+    if (!card) return;
+    try {
+      if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    } catch (e) { /* ignore */ }
+    var cards = [card];
+    var rec = document.querySelector('.notify-card:not(.push-card)');
+    if (rec) cards.push(rec);
+    cards.forEach(function (c) {
+      c.classList.remove('notif-flash');
+      void c.offsetWidth; // animation 재시작
+      c.classList.add('notif-flash');
+    });
+    if (NOTIF_FLASH.timer) clearTimeout(NOTIF_FLASH.timer);
+    NOTIF_FLASH.timer = setTimeout(function () {
+      cards.forEach(function (c) { c.classList.remove('notif-flash'); });
+      NOTIF_FLASH.timer = null;
+    }, 1800);
+  }
+  function notifOpenSettings() {
+    if (!store) return;
+    closeModal();
+    resetSelection();
+    ui.catDrill = null;
+    ui.settleDrill = null;
+    ui.view = 'settings';
+    ui.settingsTab = 'notify';
+    renderApp();
+    scrollAppTop();
+    notifFlashSettingsCards();
+    // pushRefreshState 가 끝나면 renderApp 이 한 번 더 그린다(구독 상태 갱신) → 그 뒤에도 카드로 스크롤·강조를 다시 맞춘다
+    pushRefreshState().then(function () {
+      if (ui.screen !== 'app' || ui.view !== 'settings' || ui.settingsTab !== 'notify') return;
+      renderApp();
+      notifFlashSettingsCards();
+    }, function () { /* ignore */ });
   }
   function notifMarkRead(ids) {
     var st = notifUserState(true);
@@ -9643,7 +9694,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
     if (notifyPermission() !== 'granted') return false;
     var isTxnTag = !!(tagId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(tagId)));
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=28', badge: 'icons/icon-192.png?v=28',
+      body: body, icon: 'icons/icon-192.png?v=29', badge: 'icons/icon-192.png?v=29',
       tag: isTxnTag ? ('jeong-txn-' + tagId) : ('jeong-ledger-' + (tagId || Date.now())),
       data: { url: isTxnTag ? (WEB_APP_URL + '?tx=' + encodeURIComponent(tagId)) : WEB_APP_URL, txnId: isTxnTag ? String(tagId) : null }
     };
@@ -14651,6 +14702,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
       case 'quick-todo': openTodoSheet(); break;
       case 'quick-memo': openMemoSheet(); break;
       case 'notif-open': openNotifSheet(); break;
+      case 'notif-settings': notifOpenSettings(); break;
       case 'notif-read-all':
         notifReadAll();
         renderApp();
