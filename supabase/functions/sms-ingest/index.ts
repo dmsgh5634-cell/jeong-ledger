@@ -911,6 +911,36 @@ function chooseBook(books, solo, routeBookId, card) {
 }
 
 // -----------------------------------------------------------------------------
+// v26 — 백그라운드 웹 푸시 알림 (Edge Function send-push 호출)
+//   · 문자 자동 등록이 성공(INSERT)했을 때만 호출한다.
+//   · 실패·미배포·VAPID 미설정이어도 문자 등록 응답에는 절대 영향을 주지 않는다.
+// -----------------------------------------------------------------------------
+async function notifyWebPushV26(baseUrl, serviceKey, householdId, info) {
+  try {
+    var body = {
+      event: "sms",
+      household_id: householdId,
+      txn_id: info.txnId || null,
+      actor_name: info.actorName || null,
+      amount: info.amount,
+      kind: info.kind || "expense",
+      merchant: info.merchant || null,
+      category_name: info.categoryName || null,
+      card_name: info.cardName || null,
+      book_name: info.bookName || null,
+    };
+    var res = await fetch(baseUrl + "/functions/v1/send-push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + serviceKey, "apikey": serviceKey },
+      body: JSON.stringify(body),
+    });
+    try { await res.text(); } catch (_e) { /* 응답 본문은 쓰지 않는다 */ }
+  } catch (_e) {
+    // 푸시 실패는 조용히 무시 — 문자 기록 결과에 영향을 주지 않는다.
+  }
+}
+
+// -----------------------------------------------------------------------------
 // HTTP 핸들러
 // -----------------------------------------------------------------------------
 Deno.serve(async (req) => {
@@ -1116,6 +1146,19 @@ Deno.serve(async (req) => {
     }
     var txnId = inserted && inserted.id ? inserted.id : null;
     await logIngest("inserted", { transaction_id: txnId, parsed: parsed });
+
+    // v26 — 문자 자동 등록 성공 직후 백그라운드 웹 푸시(가구 전원: 본인 notify_own_sms · 상대 notify_partner).
+    //        send-push 미배포·실패여도 아래 200 응답에는 영향이 없다.
+    await notifyWebPushV26(supabaseUrl, serviceKey, hid, {
+      txnId: txnId,
+      actorName: parsed.owner || null,
+      amount: parsed.amount,
+      kind: row.kind,
+      merchant: parsed.merchant || null,
+      categoryName: res.categoryName || null,
+      cardName: card ? card.name : null,
+      bookName: book.name,
+    });
 
     return jsonResponse({
       ok: true,

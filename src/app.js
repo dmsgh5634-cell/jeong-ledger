@@ -2834,13 +2834,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=25" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=26" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=25" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=26" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -3245,6 +3245,10 @@
     renderApp();
     scrollAppTop();
     triggerAutoPostRecurring(ui.month, 'enter');
+    pushDeepLinkAfterEnter();
+    pushRefreshState().then(function () {
+      if (ui.screen === 'app' && ui.view === 'settings' && ui.settingsTab === 'notify') renderApp();
+    }, function () { /* ignore */ });
   }
 
   function enterDemo() {
@@ -3263,6 +3267,10 @@
     renderApp();
     scrollAppTop();
     triggerAutoPostRecurring(ui.month, 'enter');
+    pushDeepLinkAfterEnter();
+    pushRefreshState().then(function () {
+      if (ui.screen === 'app' && ui.view === 'settings' && ui.settingsTab === 'notify') renderApp();
+    }, function () { /* ignore */ });
   }
 
   function logoutToLogin() {
@@ -6031,7 +6039,7 @@
   var SETTINGS_MENU = [
     ['web', '🌐', '웹 버전', 'PC·다른 기기에서 여는 주소 · 웹 접속 코드'],
     ['household', '👥', '가구 · 초대 코드', '가구 이름 · 구성원 · 6자리 초대 코드 복사'],
-    ['notify', '🔔', '기록 알림', '새 내역이 기록될 때 앱 배너 · 브라우저 알림으로 알려 드려요'],
+    ['notify', '🔔', '기록 알림', '새 내역이 기록될 때 앱 배너 · 브라우저 · 백그라운드 푸시 알림'],
     ['general', '⚙️', '기준정보', '가계부 이름·월 시작일·통화 등 기본 설정'],
     ['master', '🗂️', '분류·태그·자산·카드', '분류·태그·자산·카드 관리'],
     ['recurring', '📆', '고정 금액', '매월 반복되는 월세·보험·저축·구독'],
@@ -7262,9 +7270,11 @@
   // Web Notification — 서비스 워커가 있으면 showNotification(안드로이드 크롬·설치형 PWA 지원), 없으면 new Notification
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
+    var isTxnTag = !!(tagId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(tagId)));
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=25', badge: 'icons/icon-192.png?v=25',
-      tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
+      body: body, icon: 'icons/icon-192.png?v=26', badge: 'icons/icon-192.png?v=26',
+      tag: isTxnTag ? ('jeong-txn-' + tagId) : ('jeong-ledger-' + (tagId || Date.now())),
+      data: { url: isTxnTag ? (WEB_APP_URL + '?tx=' + encodeURIComponent(tagId)) : WEB_APP_URL, txnId: isTxnTag ? String(tagId) : null }
     };
     function legacy() {
       try { var n = new Notification(title, opts); n.onclick = function () { try { window.focus(); n.close(); } catch (e2) { /* ignore */ } }; return true; } catch (e) { return false; }
@@ -7328,11 +7338,363 @@
       if (p && typeof p.then === 'function') p.then(function (perm) { once(perm); }, function () { once('error'); });
     } catch (e) { once('error'); }
   }
+  // ===========================================================================
+  // 16-D (v26). 📲 백그라운드 웹 푸시 알림 — iOS 홈 화면 PWA / PC Web Push(VAPID)
+  // ---------------------------------------------------------------------------
+  //  * sw.js 의 push 이벤트가 알림을 띄우고, 탭하면 ?tx=<id> 로 앱을 열어 내역 상세로 이동한다.
+  //    이미 삭제된 내역이면 "삭제된 내역이에요" 안내만 띄운다.
+  //  * 이 기기의 구독(endpoint·p256dh·auth)은 Supabase push_subscriptions 테이블에 저장한다.
+  //  * 발송은 Edge Function send-push — 문자 자동 등록(sms-ingest)은 가구 전원(본인 notify_own_sms ·
+  //    상대 notify_partner), 앱에서 손으로 등록한 내역은 작성자 본인을 뺀 상대(notify_partner)에게만.
+  //  * SQL·시크릿·함수 배포 전(미설치)이어도 모든 호출은 조용히 무시돼 기존 기능은 그대로 동작한다.
+  // ===========================================================================
+  var WEBPUSH_PUBLIC_KEY = 'BKQeOOa6SngzoyRjtDLJXS4MVcF7FxF_-CMOWrnLWjWhwW05FGVdFx40c7E4MDvFz-GyAUoX41YhcBZPGQponuY';
+  var WEBPUSH_SEND_PATH = '/functions/v1/send-push';
+  var LS_PUSH_PREFS = 'jeong-ledger-push-prefs-v1';
+  var PUSH_STATE = { supported: false, ios: false, standalone: false, iosTab: false, permission: 'unsupported', subscribed: false, endpoint: '', ready: false, busy: false, error: '' };
+
+  function pushDetect() {
+    var nav = (typeof navigator !== 'undefined') ? navigator : {};
+    try {
+      PUSH_STATE.ios = /iPad|iPhone|iPod/.test(nav.userAgent || '') || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+    } catch (e) { PUSH_STATE.ios = false; }
+    try {
+      PUSH_STATE.standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || nav.standalone === true;
+    } catch (e) { PUSH_STATE.standalone = false; }
+    PUSH_STATE.iosTab = !!(PUSH_STATE.ios && !PUSH_STATE.standalone);
+    PUSH_STATE.supported = !!(nav.serviceWorker && ('PushManager' in window) && ('Notification' in window));
+    PUSH_STATE.permission = notifyPermission();
+    return PUSH_STATE;
+  }
+  function pushPrefsLoad() {
+    var p = { notifyOwnSms: true, notifyPartner: true };
+    try {
+      var raw = JSON.parse(localStorage.getItem(LS_PUSH_PREFS) || 'null');
+      if (raw && typeof raw === 'object') {
+        if (raw.notifyOwnSms === false) p.notifyOwnSms = false;
+        if (raw.notifyPartner === false) p.notifyPartner = false;
+      }
+    } catch (e) { /* ignore */ }
+    return p;
+  }
+  function pushPrefsSave(p) {
+    try { localStorage.setItem(LS_PUSH_PREFS, JSON.stringify({ notifyOwnSms: !!p.notifyOwnSms, notifyPartner: !!p.notifyPartner })); } catch (e) { /* ignore */ }
+  }
+  function pushB64ToBytes(b64) {
+    var s = String(b64 || '').replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+    while (s.length % 4) s += '=';
+    var bin = atob(s);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function pushRefreshState() {
+    pushDetect();
+    if (!PUSH_STATE.supported || PUSH_STATE.iosTab) {
+      PUSH_STATE.subscribed = false; PUSH_STATE.endpoint = ''; PUSH_STATE.ready = true;
+      return PUSH_STATE;
+    }
+    try {
+      var reg = await navigator.serviceWorker.getRegistration();
+      var sub = (reg && reg.pushManager && typeof reg.pushManager.getSubscription === 'function') ? await reg.pushManager.getSubscription() : null;
+      PUSH_STATE.subscribed = !!sub;
+      PUSH_STATE.endpoint = sub ? String(sub.endpoint || '') : '';
+    } catch (e) {
+      PUSH_STATE.subscribed = false; PUSH_STATE.endpoint = '';
+    }
+    PUSH_STATE.ready = true;
+    return PUSH_STATE;
+  }
+  async function pushSaveSubscriptionRow(sub) {
+    if (!isSupabaseSession()) return { ok: true, demo: true };
+    var h = hid();
+    if (!h) return { ok: false, message: '가구 정보를 찾지 못했어요.' };
+    var j = null;
+    try { j = (sub && typeof sub.toJSON === 'function') ? sub.toJSON() : sub; } catch (e) { j = sub; }
+    var keys = (j && j.keys) ? j.keys : {};
+    var p = pushPrefsLoad();
+    var row = {
+      household_id: h,
+      user_id: (session && session.userId) || null,
+      endpoint: String(sub.endpoint || ''),
+      p256dh: String(keys.p256dh || ''),
+      auth: String(keys.auth || ''),
+      user_agent: String((navigator && navigator.userAgent) || '').slice(0, 240),
+      notify_own_sms: !!p.notifyOwnSms,
+      notify_partner: !!p.notifyPartner,
+      enabled: true,
+      updated_at: new Date().toISOString()
+    };
+    try {
+      var res = await supaFetch('/rest/v1/push_subscriptions?on_conflict=endpoint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(row)
+      });
+      if (!res.ok) {
+        var t = '';
+        try { t = await res.text(); } catch (e2) { /* ignore */ }
+        return { ok: false, status: res.status, message: t || ('HTTP ' + res.status) };
+      }
+      return { ok: true };
+    } catch (e3) {
+      return { ok: false, message: String((e3 && e3.message) || e3) };
+    }
+  }
+  async function pushEnable() {
+    pushDetect();
+    var perm = notifyPermission();
+    if (perm === 'default') {
+      perm = await new Promise(function (resolve) { requestNotifyPermission(function (pp) { resolve(pp); }); });
+      PUSH_STATE.permission = notifyPermission();
+    }
+    if (perm !== 'granted') {
+      PUSH_STATE.error = (perm === 'denied' || PUSH_STATE.permission === 'denied')
+        ? '알림 권한이 차단돼 있어요. 기기 설정에서 정가계부 알림을 허용으로 바꿔 주세요.'
+        : '알림 권한을 허용해야 푸시 알림을 받을 수 있어요.';
+      toast(PUSH_STATE.error, 'err');
+      return;
+    }
+    var reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) { reg = await navigator.serviceWorker.ready; }
+    if (!reg || !reg.pushManager) { PUSH_STATE.error = '서비스 워커를 찾지 못해 푸시를 켜지 못했어요.'; return; }
+    var sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushB64ToBytes(WEBPUSH_PUBLIC_KEY) });
+    }
+    var saved = await pushSaveSubscriptionRow(sub);
+    if (!saved.ok) {
+      try { await sub.unsubscribe(); } catch (e) { /* ignore */ }
+      PUSH_STATE.subscribed = false; PUSH_STATE.endpoint = '';
+      PUSH_STATE.error = '서버에 구독 정보를 저장하지 못했어요 (' + (saved.status ? 'HTTP ' + saved.status : (saved.message || '오류')) + '). 설치 안내 ①SQL 실행을 먼저 해 주세요.';
+      toast('푸시 구독을 서버에 저장하지 못했어요', 'err');
+      return;
+    }
+    PUSH_STATE.subscribed = true;
+    PUSH_STATE.endpoint = String(sub.endpoint || '');
+    PUSH_STATE.error = '';
+    toast(saved.demo ? '데모 모드에서는 실제 푸시를 보내지 않아요' : '푸시 알림을 켰어요', 'ok');
+  }
+  async function pushDisable() {
+    var reg = null, sub = null;
+    try {
+      reg = await navigator.serviceWorker.getRegistration();
+      sub = (reg && reg.pushManager && typeof reg.pushManager.getSubscription === 'function') ? await reg.pushManager.getSubscription() : null;
+    } catch (e) { /* ignore */ }
+    var ep = sub ? String(sub.endpoint || '') : (PUSH_STATE.endpoint || '');
+    if (ep && isSupabaseSession()) {
+      try {
+        var res = await supaFetch('/rest/v1/push_subscriptions?endpoint=eq.' + encodeURIComponent(ep), { method: 'DELETE' });
+        try { await res.text(); } catch (e2) { /* ignore */ }
+      } catch (e3) { /* ignore */ }
+    }
+    if (sub) { try { await sub.unsubscribe(); } catch (e4) { /* ignore */ } }
+    PUSH_STATE.subscribed = false; PUSH_STATE.endpoint = ''; PUSH_STATE.error = '';
+    toast('푸시 알림을 껐어요', 'ok');
+  }
+  async function pushToggle() {
+    if (PUSH_STATE.busy) return;
+    pushDetect();
+    if (PUSH_STATE.iosTab) { toast('아이폰은 홈 화면에 추가한 앱에서 열어야 푸시 알림을 받을 수 있어요', 'err'); return; }
+    if (!PUSH_STATE.supported) { toast('이 브라우저는 백그라운드 푸시 알림을 지원하지 않아요', 'err'); return; }
+    PUSH_STATE.busy = true;
+    PUSH_STATE.error = '';
+    try {
+      if (PUSH_STATE.subscribed) await pushDisable(); else await pushEnable();
+    } catch (e) {
+      PUSH_STATE.error = String((e && e.message) || e);
+      toast('푸시 설정 중 문제가 생겼어요: ' + PUSH_STATE.error, 'err');
+    }
+    PUSH_STATE.busy = false;
+    if (ui.screen === 'app' && ui.view === 'settings' && ui.settingsTab === 'notify') renderApp();
+  }
+  async function pushTogglePref(key) {
+    key = (key === 'notifyPartner') ? 'notifyPartner' : 'notifyOwnSms';
+    var p = pushPrefsLoad();
+    p[key] = !p[key];
+    pushPrefsSave(p);
+    toast((key === 'notifyPartner' ? '상대 등록 알림' : '내 문자 자동 등록 알림') + (p[key] ? '을 켰어요' : '을 껐어요'), 'ok');
+    if (PUSH_STATE.subscribed && PUSH_STATE.endpoint && isSupabaseSession()) {
+      var body = { updated_at: new Date().toISOString() };
+      body[(key === 'notifyPartner') ? 'notify_partner' : 'notify_own_sms'] = !!p[key];
+      try {
+        var res = await supaFetch('/rest/v1/push_subscriptions?endpoint=eq.' + encodeURIComponent(PUSH_STATE.endpoint), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+          body: JSON.stringify(body)
+        });
+        try { await res.text(); } catch (e2) { /* ignore */ }
+        if (!res.ok) PUSH_STATE.error = '알림 설정을 서버에 저장하지 못했어요 (HTTP ' + res.status + ')';
+        else PUSH_STATE.error = '';
+      } catch (e3) { /* ignore */ }
+    }
+    if (ui.screen === 'app' && ui.view === 'settings' && ui.settingsTab === 'notify') renderApp();
+  }
+  async function pushSendTest() {
+    pushDetect();
+    if (!isSupabaseSession()) { toast('로그인 후 실제 기기로 테스트 푸시를 보낼 수 있어요', 'err'); return; }
+    if (!PUSH_STATE.subscribed) { toast('먼저 푸시 알림 받기를 켜 주세요', 'err'); return; }
+    try {
+      var cfg = supaCfg();
+      var res = await fetch(cfg.url + WEBPUSH_SEND_PATH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': cfg.key, 'Authorization': 'Bearer ' + session.accessToken },
+        body: JSON.stringify({ event: 'test' })
+      });
+      var data = null;
+      try { data = await res.json(); } catch (e) { /* ignore */ }
+      if (res.ok && data && (Number(data.sent) || 0) > 0) toast('테스트 푸시를 보냈어요 (' + data.sent + '대)', 'ok');
+      else if (res.ok && data && data.configured === false) toast('서버에 VAPID 시크릿이 아직 없어요 — 설치 안내 ②를 먼저 해 주세요', 'err');
+      else toast('테스트 푸시를 보내지 못했어요' + (data && data.error ? ' (' + data.error + ')' : ''), 'err');
+    } catch (e) {
+      toast('테스트 푸시를 보내지 못했어요', 'err');
+    }
+  }
+  // 수기 등록 성공 직후 — 작성자 본인을 뺀 상대에게만(서버가 JWT 로 본인 가구를 확인한다). 데모 제외·조용히 무시.
+  function pushNotifyPartnerForTxn(t) {
+    if (!t || !isSupabaseSession()) return;
+    try {
+      var cfg = supaCfg();
+      var cat = t.categoryId ? catById(t.categoryId) : null;
+      var b = bookById(t.bookId);
+      var card = (t.cardId && cardById(t.cardId)) ? cardById(t.cardId) : null;
+      var payload = {
+        event: 'manual',
+        txn_id: String(t.id || ''),
+        txn: {
+          amount: t.amount,
+          kind: t.kind,
+          merchant: t.merchant || '',
+          category_name: cat ? cat.name : '',
+          book_name: b ? displayBookName(b) : '',
+          card_name: card ? card.name : (t.cardText || '')
+        }
+      };
+      fetch(cfg.url + WEBPUSH_SEND_PATH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': cfg.key, 'Authorization': 'Bearer ' + session.accessToken },
+        body: JSON.stringify(payload)
+      }).then(function (r) { try { r.text(); } catch (e) { /* ignore */ } }).catch(function () { /* ignore */ });
+    } catch (e) { /* ignore */ }
+  }
+  // 내역 삭제 — 같은 tag('jeong-txn-<id>') 로 이미 떠 있는 알림 닫기 시도(지원 브라우저만 · 실패는 무시)
+  function pushCloseNotificationForTxn(txId) {
+    try {
+      if (!txId || !navigator.serviceWorker) return;
+      var tag = 'jeong-txn-' + txId;
+      var legacyTag = 'jeong-ledger-' + txId;
+      if (typeof navigator.serviceWorker.getRegistration !== 'function') return;
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (!reg) return;
+        try {
+          if (typeof reg.getNotifications === 'function') {
+            [tag, legacyTag].forEach(function (tg) {
+              reg.getNotifications({ tag: tg }).then(function (ns) {
+                (ns || []).forEach(function (n) { try { n.close(); } catch (e) { /* ignore */ } });
+              }).catch(function () { /* ignore */ });
+            });
+          }
+        } catch (e) { /* ignore */ }
+        try {
+          if (navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage) {
+            navigator.serviceWorker.controller.postMessage({ type: 'jeong-close-notification', tag: tag });
+            navigator.serviceWorker.controller.postMessage({ type: 'jeong-close-notification', tag: legacyTag });
+          }
+        } catch (e2) { /* ignore */ }
+      }).catch(function () { /* ignore */ });
+    } catch (e) { /* ignore */ }
+  }
+  // 푸시 알림을 눌러 앱이 열렸을 때 — ?tx=<id> 처리(있으면 상세 열기, 삭제됐으면 안내)
+  function pushDeepLinkTxId() {
+    try {
+      var sp = new URLSearchParams(window.location.search || '');
+      var tx = sp.get('tx');
+      return tx ? String(tx).trim() : '';
+    } catch (e) { return ''; }
+  }
+  function pushClearDeepLink() {
+    try {
+      if (!window.history || typeof window.history.replaceState !== 'function') return;
+      var url = new URL(window.location.href);
+      if (url.searchParams.has('tx')) {
+        url.searchParams.delete('tx');
+        window.history.replaceState(null, '', url.pathname + (url.search || '') + (url.hash || ''));
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function pushHandleTxDeepLink(txId) {
+    txId = String(txId || '').trim();
+    if (!txId || !store || ui.screen !== 'app') return false;
+    pushClearDeepLink();
+    var t = txnById(txId);
+    if (!t) {
+      toast('삭제된 내역이에요');
+      return false;
+    }
+    notifOpenItem(txId);
+    return true;
+  }
+  function pushDeepLinkAfterEnter() {
+    var id = pushDeepLinkTxId();
+    if (!id) return;
+    setTimeout(function () {
+      if (ui.screen === 'app' && store) pushHandleTxDeepLink(id);
+    }, 60);
+  }
+  function pushMaybeRefreshForNotify() {
+    if (ui.screen === 'app' && ui.view === 'settings' && ui.settingsTab === 'notify') {
+      pushRefreshState().then(function () {
+        if (ui.screen === 'app' && ui.view === 'settings' && ui.settingsTab === 'notify') renderApp();
+      }, function () { /* ignore */ });
+    }
+  }
+  function settingsPushHtml() {
+    pushDetect();
+    var p = pushPrefsLoad();
+    var st = PUSH_STATE;
+    var on = !!st.subscribed;
+    var perm = st.permission;
+    var permLabel = perm === 'granted' ? '허용됨' : (perm === 'denied' ? '차단됨' : (perm === 'unsupported' ? '지원 안 함' : '아직 허용 안 함'));
+    var badge = st.iosTab ? '<span class="badge warn">홈 화면 추가 필요</span>'
+      : (!st.supported ? '<span class="badge">지원 안 함</span>'
+      : (on ? '<span class="badge ok">구독 중</span>' : '<span class="badge">꺼짐</span>'));
+    var h = '<div class="card mt8 notify-card push-card" id="pushCard">' +
+      '<div class="between mb8"><h3>📲 백그라운드 푸시 알림</h3>' + badge + '</div>' +
+      '<p class="note">앱을 완전히 닫아도 새 내역이 등록되면 아이폰·PC 알림으로 알려 드려요.<br>문자 자동 등록은 나를 포함한 가구 모두에게, 손으로 등록한 내역은 상대에게만 보내요.</p>';
+    if (st.iosTab) {
+      h += '<div class="alert info mt8 push-ios-guide" id="pushIosGuide">📲 아이폰은 <b>홈 화면에 추가</b>한 뒤 그 앱으로 열어야 푸시 알림을 받을 수 있어요.<br>사파리 <b>공유 → 홈 화면에 추가</b> 후 열어 주세요.</div>';
+    } else if (!st.supported) {
+      h += '<div class="alert info mt8 push-unsupported">이 브라우저는 백그라운드 푸시를 지원하지 않아요. 아이폰은 iOS 16.4 이상에서 홈 화면에 추가한 앱으로 열면 돼요.</div>';
+    }
+    if (perm === 'denied' && !st.iosTab) {
+      h += '<div class="alert warn mt8 push-denied-guide" id="pushDeniedGuide">🔕 알림 권한이 차단돼 있어요. 아이폰: <b>설정 앱 → 정가계부 → 알림 → 허용</b>, PC·안드로이드: 주소창 옆 사이트 설정 → 알림 → 허용으로 바꿔 주세요.</div>';
+    }
+    var dis = st.iosTab || !st.supported || !!st.busy;
+    h += '<div class="notify-switch-row mt8">' +
+      '<div class="notify-switch-txt"><b>푸시 알림 받기</b><div class="note">' + (on ? '이 기기는 푸시 알림을 받고 있어요.' : '켜면 이 기기로 백그라운드 푸시 알림이 와요.') + '</div></div>' +
+      '<button type="button" class="btn sm rec-toggle-btn push-toggle-btn' + (on ? ' primary' : '') + '" id="pushToggleBtn" data-action="push-toggle" aria-pressed="' + (on ? 'true' : 'false') + '"' + (dis ? ' disabled' : '') + '>' + (on ? '켜짐' : '꺼짐') + '</button>' +
+    '</div>';
+    h += '<div class="notify-switch-row mt8 push-sub-row">' +
+      '<div class="notify-switch-txt"><b>내 문자 자동 등록 알림</b><div class="note">내 이름으로 문자가 자동 등록되면 알려 드려요.</div></div>' +
+      '<button type="button" class="btn sm rec-toggle-btn push-pref-btn' + (p.notifyOwnSms ? ' primary' : '') + '" data-action="push-pref-toggle" data-key="notifyOwnSms" aria-pressed="' + (p.notifyOwnSms ? 'true' : 'false') + '">' + (p.notifyOwnSms ? '켜짐' : '꺼짐') + '</button>' +
+    '</div>';
+    h += '<div class="notify-switch-row mt8 push-sub-row">' +
+      '<div class="notify-switch-txt"><b>상대 등록 알림</b><div class="note">같은 가구의 다른 구성원이 내역을 등록(문자·수기)하면 알려 드려요.</div></div>' +
+      '<button type="button" class="btn sm rec-toggle-btn push-pref-btn' + (p.notifyPartner ? ' primary' : '') + '" data-action="push-pref-toggle" data-key="notifyPartner" aria-pressed="' + (p.notifyPartner ? 'true' : 'false') + '">' + (p.notifyPartner ? '켜짐' : '꺼짐') + '</button>' +
+    '</div>';
+    if (st.error) h += '<div class="alert err mt8 push-error" id="pushError">' + esc(st.error) + '</div>';
+    h += '<div class="row wrap mt12 push-test-row"><button type="button" class="btn sm" id="pushTestBtn" data-action="push-test">테스트 푸시 보내기</button>' +
+      '<span class="note push-perm-note">권한: ' + esc(permLabel) + (st.endpoint ? ' · 이 기기 구독 등록됨' : '') + '</span></div>';
+    h += '</div>';
+    return h;
+  }
   function settingsNotifyHtml() {
     var on = txnNotifyEnabled();
     var perm = notifyPermission();
     var permLabel = perm === 'granted' ? '허용됨' : (perm === 'denied' ? '차단됨' : (perm === 'unsupported' ? '지원 안 함' : '아직 허용 안 함'));
-    var h = '<div class="card mt8 notify-card">' +
+    var h = settingsPushHtml();
+
+    h += '<div class="card mt8 notify-card">' +
       '<div class="between mb8"><h3>🔔 기록 알림</h3>' +
         '<span class="badge ' + (on ? 'ok' : '') + '">' + (on ? '알림 켜짐' : '알림 꺼짐') + '</span></div>' +
       '<div class="notify-switch-row">' +
@@ -7340,7 +7702,7 @@
           '<div class="note">' + (on ? '켜 두면 새 내역이 들어올 때 앱 배너로 바로 알려 드려요.' : '꺼 두면 새 내역이 들어와도 알리지 않아요.') + '</div></div>' +
         '<button type="button" class="btn sm rec-toggle-btn' + (on ? ' primary' : '') + '" data-action="txn-notify-toggle" aria-pressed="' + (on ? 'true' : 'false') + '">' + (on ? '켜짐' : '꺼짐') + '</button>' +
       '</div>' +
-      '<p class="note mt12">앱을 열어 둔 동안에는 같은 가구에 새 내역이 기록되는 즉시 배너로 알려 드려요 — 아이폰을 완전히 닫았을 때도 받으려면 <b>홈 화면에 추가</b>가 필요하고, 백그라운드 푸시는 다음 업데이트(v1.1)에서 서버 설정과 함께 열려요(그전에는 아이폰 단축어 맨 끝에 <b>‘알림 표시’</b> 한 줄을 붙여도 좋아요).</p>' +
+      '<p class="note mt12">앱을 열어 둔 동안에는 같은 가구에 새 내역이 기록되는 즉시 배너로 알려 드려요 — 아이폰을 완전히 닫아 둔 상태에서도 받으려면 위의 <b>백그라운드 푸시 알림</b>을 켜고, 아이폰은 <b>홈 화면에 추가</b>한 앱에서 열어 주세요.</p>' +
     '</div>';
 
     h += '<div class="card notify-browser-card">' +
@@ -8088,7 +8450,7 @@
         moreItemHtml('data-action="more-settings" data-tab="recurring"', '📆', '고정 금액', '매월 반복되는 월세·보험·저축·구독') +
         moreItemHtml('data-action="more-settings" data-tab="smsSetup"', '📲', '자동 문자 인식 설정', '아이폰 단축어 · 안드로이드 MacroDroid 설정') +
         moreItemHtml('data-action="more-settings" data-tab="sms"', '💬', '문자 인식 규칙', '카드·은행 문자 자동 분류와 테스터') +
-        moreItemHtml('data-action="more-settings" data-tab="notify"', '🔔', '기록 알림', '새 내역이 기록될 때 앱 배너 · 브라우저 알림') +
+        moreItemHtml('data-action="more-settings" data-tab="notify"', '🔔', '기록 알림', '새 내역이 기록될 때 앱 배너 · 브라우저 · 백그라운드 푸시') +
         moreItemHtml('data-action="more-settings" data-tab="general"', '⚙️', '기준정보', '가계부 이름·월 시작일·통화 등 기본 설정') +
         moreItemHtml('data-action="more-settings" data-tab="excel"', '📊', 'Excel 백업 · 복원', '내역 내보내기와 엑셀 가져오기') +
         moreItemHtml('data-action="more-settings" data-tab="data"', '💾', '데이터 관리', 'JSON 백업·복원과 전체 초기화') +
@@ -8981,6 +9343,7 @@
       store.recurring.push(createdRec);
     }
     persist();
+    if (!existing) pushNotifyPartnerForTxn(t);
     closeModal();
     renderApp();
     toast(existing ? '내역을 수정했습니다' : (createdRec ? ('내역을 추가하고 매월 ' + (kind === 'income' ? '수입' : '지출') + '로도 등록했습니다') : '내역을 추가했습니다'), 'ok');
@@ -11848,6 +12211,9 @@
         break;
       }
       case 'web-gate-cancel': clearWebUnlock(); logoutToLogin(); break;
+      case 'push-toggle': pushToggle(); break;
+      case 'push-pref-toggle': pushTogglePref(el.dataset.key || ''); break;
+      case 'push-test': pushSendTest(); break;
       case 'txn-notify-toggle': {
         var onN = !txnNotifyEnabled();
         setTxnNotify(onN);
@@ -11955,6 +12321,7 @@
         if (mMaster) ui.masterTab = mMaster;
         if (mTab === 'web') openWebSettingsTab();
         renderApp(); scrollAppTop();
+        pushMaybeRefreshForNotify();
         break;
       }
       case 'hero-back': {
@@ -12047,6 +12414,7 @@
         if (el.dataset.master) ui.masterTab = el.dataset.master;
         renderApp();
         scrollAppTop();
+        pushMaybeRefreshForNotify();
         break;
       }
       case 'side-todo-memo': {
@@ -12445,6 +12813,7 @@
         confirmDialog('내역 삭제', '<b>' + esc(txnTitle(tt)) + '</b> · ' + fmtWon(tt.amount) + ' (' + esc(tt.date) + ') 내역을 삭제할까요?', '삭제', function () {
           store.transactions = store.transactions.filter(function (x) { return x.id !== tid; });
           persist(); closeModal(); renderApp(); toast('삭제했습니다', 'ok');
+          pushCloseNotificationForTxn(tid);
           if (fromDrill) reopenCatDrillIfAny();
           else if (fromSettleDrill) reopenSettleDrillIfAny();
         }, true);
@@ -12581,7 +12950,7 @@
         break;
       }
 
-      case 'settings-tab': ui.settingsTab = el.dataset.tab || ''; if (ui.settingsTab === 'web') openWebSettingsTab(); renderApp(); scrollAppTop(); break;
+      case 'settings-tab': ui.settingsTab = el.dataset.tab || ''; if (ui.settingsTab === 'web') openWebSettingsTab(); renderApp(); scrollAppTop(); pushMaybeRefreshForNotify(); break;
       case 'master-tab': ui.masterTab = el.dataset.tab; renderApp(); break;
 
       // ---- 태그 리포트 커스텀 그룹 / 리포트 ----
@@ -12765,6 +13134,7 @@
           var idset = ui.select.ids.slice();
           store.transactions = store.transactions.filter(function (t) { return idset.indexOf(t.id) < 0; });
           persist(); resetSelection(); closeModal(); renderApp(); toast(nDel + '건을 삭제했습니다', 'ok');
+          idset.forEach(function (id) { pushCloseNotificationForTxn(id); });
         }, true);
         break;
       }
@@ -13754,6 +14124,20 @@
 
   // ---- 전역 이벤트 위임 -----------------------------------------------------
   function bindEvents() {
+    // v26 — 푸시 알림 탭(서비스 워커가 포커스한 기존 창) → 해당 내역 열기 / "삭제된 내역이에요" 안내
+    if (navigator.serviceWorker && typeof navigator.serviceWorker.addEventListener === 'function') {
+      navigator.serviceWorker.addEventListener('message', function (ev) {
+        var d = ev && ev.data;
+        if (!d || d.type !== 'jeong-push-click') return;
+        if (d.txnId) pushHandleTxDeepLink(d.txnId);
+      });
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') {
+        var txi = pushDeepLinkTxId();
+        if (txi && store && ui.screen === 'app') pushHandleTxDeepLink(txi);
+      }
+    });
     document.addEventListener('click', function (ev) {
       // 열린 스와이프 행 바깥 클릭 시 닫기
       var tEl = ev.target;
