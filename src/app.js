@@ -2833,13 +2833,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=19" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=20" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=19" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=20" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -3751,7 +3751,9 @@
         '<div class="tx-title">' + esc(txnTitle(t)) + '</div>' +
         '<div class="tx-meta">' + meta + '</div>' +
       '</div>';
-    var showSettle = !!opts.settle && !selectingNow && (t.bookId === BOOK_ME || t.bookId === BOOK_PARTNER);
+    // v20 — 개인 가계부('나' · '상대') 판별을 이름 기준 isSettleLedgerBook 으로 통일(하드코딩 UUID 제거).
+    // 정산 합산(settleMonthStats)·모아보기·수정 모달과 같은 기준이며, 지출 행에만 표시한다.
+    var showSettle = !!opts.settle && !selectingNow && t.kind === 'expense' && isSettleLedgerBook(t.bookId);
     var settled = t.settlementStatus === 'settled';
     var settleHtml = showSettle ? '<button type="button" class="settle-check' + (settled ? ' on' : '') + '" data-action="toggle-settle" data-id="' + esc(t.id) + '" role="checkbox" aria-checked="' + (settled ? 'true' : 'false') + '" aria-label="정산 완료"><span class="sc-box" aria-hidden="true">✓</span>정산</button>' : '';
     var rightHtml = '<div class="tx-right">' +
@@ -7214,7 +7216,7 @@
   function showWebNotification(title, body, tagId) {
     if (notifyPermission() !== 'granted') return false;
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=19', badge: 'icons/icon-192.png?v=19',
+      body: body, icon: 'icons/icon-192.png?v=20', badge: 'icons/icon-192.png?v=20',
       tag: 'jeong-ledger-' + (tagId || Date.now()), data: { url: WEB_APP_URL }
     };
     function legacy() {
@@ -8705,7 +8707,7 @@
           }).join('') +
         '</div>' +
         '<input type="hidden" name="kind" value="' + esc(kind) + '">' +
-        ((bookId === BOOK_ME || bookId === BOOK_PARTNER) && kind === 'expense'
+        (isSettleLedgerBook(bookId) && kind === 'expense'
           ? '<div class="settle-edit-row"><button type="button" class="settle-check' + (t.settlementStatus === 'settled' ? ' on' : '') + '" data-action="toggle-settle" data-id="' + esc(t.id) + '" role="checkbox" aria-checked="' + (t.settlementStatus === 'settled' ? 'true' : 'false') + '" aria-label="정산 완료"><span class="sc-box" aria-hidden="true">✓</span>정산</button><span class="settle-edit-hint">정산 체크는 즉시 저장되고 상단 미정산·정산 완료 합산에 반영됩니다</span></div>'
           : '') +
         '<input type="hidden" name="date" value="' + esc(date) + '">' +
@@ -8855,7 +8857,7 @@
       else status = 'unsettled';
     }
     // 개인 가계부(나·상대)에서 정산 체크를 이미 켜 둔 거래는 저장 시에도 상태 유지
-    if (kind === 'expense' && existing && (bookId === BOOK_ME || bookId === BOOK_PARTNER) && existing.instant && existing.settlementStatus !== 'none') {
+    if (kind === 'expense' && existing && isSettleLedgerBook(bookId) && existing.instant && existing.settlementStatus !== 'none') {
       instant = true; status = existing.settlementStatus; settledDate = existing.settledDate;
     }
     var instField = form.querySelector('[name="installmentLabel"]');
