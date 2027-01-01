@@ -180,7 +180,8 @@ function createSmsJs(memberNames) {
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
   var SmsJs = (function () {
     // parser.ts 와 동일: '카드' 생략형(현대 네이버/현대 체크/현대 에너지, 신한 승인 등)과 서브 카드명 인식
-    var SUB_CARD_SRC = '네이버\\s*페이|네이버|에너지|롯데';
+    // v30 — 현대 Z work/Z워크(현대카드 Z work) 서브카드 인식. normalizeSubCard 가 work→워크 로 맞춰 카드 이름 '소이 Z워크' 와 매칭한다.
+    var SUB_CARD_SRC = '네이버\\s*페이|네이버|에너지|롯데|Z\\s*work|Z\\s*워크';
     var CARD_KIND_SRC = '체크카드|체크|신용카드|신용|법인카드|법인';
     var APPROVAL_SRC = '승인\\s*취소|승인취소|결제\\s*취소|결제취소|승인|결제|취소';
     var LAST4_TOKEN_SRC = '[\\(\\[\\{]?\\d{4}[\\)\\]\\}]?\\s*\\*?';
@@ -374,7 +375,7 @@ function createSmsJs(memberNames) {
       } catch (e) { return { text: text, warning: '잘못된 정규식 규칙(' + (rule.name || rule.pattern) + '): ' + e }; }
     }
     function issuerKey(v) { return String(v || '').replace(/\s+/g, '').replace(/카드$/, '').replace(/은행$/, '').toLowerCase(); }
-    function normalizeSubCard(v) { return String(v || '').replace(/\s+/g, '').replace(/페이$/, '').replace(/카드$/, '').toLowerCase(); }
+    function normalizeSubCard(v) { return String(v || '').replace(/\s+/g, '').replace(/페이$/, '').replace(/카드$/, '').toLowerCase().replace(/work/g, '워크'); }
     function detectSubCard(text, aliases) {
       var after = new RegExp('(?:' + aliases + ')\\s*(?:카드)?\\s*(?:(?:' + CARD_KIND_SRC + ')\\s*)?(' + SUB_CARD_SRC + ')\\s*(?:(?:' + LAST4_TOKEN_SRC + ')\\s*)?(?:' + APPROVAL_SRC + ')', 'i');
       var m = after.exec(text);

@@ -2834,13 +2834,13 @@
     }
   }
   function loginLogoHtml() {
-    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=29" alt="정가계부" width="64" height="64">';
+    return '<img class="login-logo" src="icons/apple-touch-icon.png?v=30" alt="정가계부" width="64" height="64">';
   }
   // 로딩(스플래시) — 함쓰처럼 순백 배경 위 가운데 아이콘 · 제목 · 부제 · 얇은 원형 스피너 (박스 카드 없음 · 상태바도 흰색)
   function loginLoadingHtml() {
     syncStatusBarColor(STATUS_BAR_WHITE);
     return '<div class="splash" id="splashScreen" role="status" aria-label="불러오는 중">' +
-      '<img class="splash-icon" src="icons/icon-192.png?v=29" alt="" width="84" height="84">' +
+      '<img class="splash-icon" src="icons/icon-192.png?v=30" alt="" width="84" height="84">' +
       '<div class="splash-title">정가계부</div>' +
       '<div class="splash-sub">가족·부부와 함께 쓰는 가계부</div>' +
       '<div class="splash-spinner" aria-hidden="true"></div>' +
@@ -7315,7 +7315,7 @@
     if (notifyPermission() !== 'granted') return false;
     var isTxnTag = !!(tagId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(tagId)));
     var opts = {
-      body: body, icon: 'icons/icon-192.png?v=29', badge: 'icons/icon-192.png?v=29',
+      body: body, icon: 'icons/icon-192.png?v=30', badge: 'icons/icon-192.png?v=30',
       tag: isTxnTag ? ('jeong-txn-' + tagId) : ('jeong-ledger-' + (tagId || Date.now())),
       data: { url: isTxnTag ? (WEB_APP_URL + '?tx=' + encodeURIComponent(tagId)) : WEB_APP_URL, txnId: isTxnTag ? String(tagId) : null }
     };
@@ -10552,7 +10552,8 @@
   // ===========================================================================
   var SmsJs = (function () {
     // parser.ts 와 동일: '카드' 생략형(현대 네이버/현대 체크/현대 에너지, 신한 승인 등)과 서브 카드명 인식
-    var SUB_CARD_SRC = '네이버\\s*페이|네이버|에너지|롯데';
+    // v30 — 현대 Z work/Z워크(현대카드 Z work) 서브카드 인식. normalizeSubCard 가 work→워크 로 맞춰 카드 이름 '소이 Z워크' 와 매칭한다.
+    var SUB_CARD_SRC = '네이버\\s*페이|네이버|에너지|롯데|Z\\s*work|Z\\s*워크';
     var CARD_KIND_SRC = '체크카드|체크|신용카드|신용|법인카드|법인';
     var APPROVAL_SRC = '승인\\s*취소|승인취소|결제\\s*취소|결제취소|승인|결제|취소';
     var LAST4_TOKEN_SRC = '[\\(\\[\\{]?\\d{4}[\\)\\]\\}]?\\s*\\*?';
@@ -10746,7 +10747,7 @@
       } catch (e) { return { text: text, warning: '잘못된 정규식 규칙(' + (rule.name || rule.pattern) + '): ' + e }; }
     }
     function issuerKey(v) { return String(v || '').replace(/\s+/g, '').replace(/카드$/, '').replace(/은행$/, '').toLowerCase(); }
-    function normalizeSubCard(v) { return String(v || '').replace(/\s+/g, '').replace(/페이$/, '').replace(/카드$/, '').toLowerCase(); }
+    function normalizeSubCard(v) { return String(v || '').replace(/\s+/g, '').replace(/페이$/, '').replace(/카드$/, '').toLowerCase().replace(/work/g, '워크'); }
     function detectSubCard(text, aliases) {
       var after = new RegExp('(?:' + aliases + ')\\s*(?:카드)?\\s*(?:(?:' + CARD_KIND_SRC + ')\\s*)?(' + SUB_CARD_SRC + ')\\s*(?:(?:' + LAST4_TOKEN_SRC + ')\\s*)?(?:' + APPROVAL_SRC + ')', 'i');
       var m = after.exec(text);

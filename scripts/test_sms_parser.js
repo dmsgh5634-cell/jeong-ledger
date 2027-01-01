@@ -13,6 +13,7 @@
  *   C. 카드 종류(체크/신용) 추출과 가맹점 '체크인호텔' 오탐 방지
  *   D. 기존 파서 회귀 — 카드사 9종·하나6913·엘지헬로비전(LG 영문 제외)·취소·입금/출금
  *   E. 다중 키워드(쉼표 구분 "의원, 병원") 매칭 — 병원/의원 모두 분류·가계부 변경, 천 단위 쉼표 보호
+ *   H. v30 — 현대 Z work/Z워크 서브카드 인식 · work↔워크 정규화 매칭
  *   F. 구조 검사 — 두 구현 블록 동일성 · 구현 간 결과 패리티
  * ============================================================================= */
 'use strict';
@@ -507,6 +508,44 @@ runCase('G6  기존 전체 ownerKey 포함 매칭 유지 — 카드 이름이 �
   members: ['이은호', '김소이'], text: V28_TEXT, receivedAt: RECV_V28,
   cards: [c('이은호네이버', '현대', 'credit'), c('소이네이버', '현대', 'credit')],
 }, { status: 'ok', card: '이은호네이버', confidence: 'high', owner: '이은호' });
+
+// ===========================================================================
+// H. v30 — 현대 Z work/Z워크 서브카드 인식 · work↔워크 정규화
+//   재현: '이소이 님, 현대 Z work 승인' 문자가 SUB_CARD_SRC 에 'Z work' 가 없어 unknown_issuer 로 실패.
+//         카드 이름은 한글 '소이 Z워크' 이므로 normalizeSubCard 가 work→워크 로 맞춘다.
+// ===========================================================================
+const RECV_V30 = new Date('2027-01-01T08:04:00Z'); // 2027-01-01 17:04 KST
+const V30_TEXT = '이소이 님, 현대 Z work 승인 \n29,800원 일시불, 1/1 17:04 \n쿠팡페이주식회사 \n누적2,155,952원';
+const V30_CARDS = [c('소이 Z워크', '현대', 'credit'), c('소이네이버', '현대', 'credit')];
+
+runCase('H1  현대 Z work 승인 → issuer 현대 · subCard z워크 · 카드 소이 Z워크', {
+  members: ['이은호', '이소이'], text: V30_TEXT, cards: V30_CARDS, receivedAt: RECV_V30,
+}, { status: 'ok', reason: null, issuer: '현대', subCard: 'z워크', amount: 29800, date: '2027-01-01', time: '17:04', merchant: '쿠팡페이주식회사', owner: '이소이', canceled: false, card: '소이 Z워크' });
+
+runCase('H2  현대 Z work 승인 · 구성원 [은호, 소이] → owner 소이 · 카드 소이 Z워크', {
+  members: ['은호', '소이'], text: V30_TEXT, cards: V30_CARDS, receivedAt: RECV_V30,
+}, { status: 'ok', issuer: '현대', subCard: 'z워크', owner: '소이', amount: 29800, card: '소이 Z워크' });
+
+runCase('H3  현대 Z워크 승인(한글) → 같은 서브카드 z워크', {
+  members: ['이은호', '이소이'], text: '이소이 님, 현대 Z워크 승인 \n29,800원 일시불, 1/1 17:04 \n쿠팡페이주식회사', cards: V30_CARDS, receivedAt: RECV_V30,
+}, { status: 'ok', issuer: '현대', subCard: 'z워크', owner: '이소이', card: '소이 Z워크' });
+
+runCase('H4  현대 Zwork 승인(붙여쓰기) → 같은 서브카드 z워크', {
+  members: ['이은호', '이소이'], text: '이소이 님, 현대 Zwork 승인 \n29,800원 일시불, 1/1 17:04 \n쿠팡페이주식회사', receivedAt: RECV_V30,
+}, { status: 'ok', issuer: '현대', subCard: 'z워크', amount: 29800, owner: '이소이', card: null });
+
+runCase('H5  회귀 — 현대 네이버페이 승인 → subCard 네이버 · 카드 소이네이버', {
+  members: ['이은호', '이소이'], text: '이소이 님, 현대 네이버페이 승인 \n10,000원 일시불, 1/1 17:04 \n가맹점명', cards: V30_CARDS, receivedAt: RECV_V30,
+}, { status: 'ok', issuer: '현대', subCard: '네이버', amount: 10000, owner: '이소이', card: '소이네이버' });
+
+runCase('H6  회귀 — 현대 에너지 승인 → subCard 에너지 유지', {
+  members: ['이은호', '이소이'], text: '이소이 님, 현대 에너지 승인 \n10,000원 일시불, 1/1 17:04 \n가맹점', receivedAt: RECV_V30,
+}, { status: 'ok', issuer: '현대', subCard: '에너지', amount: 10000, owner: '이소이' });
+
+runCase('H7  회귀 — 이은호 님, 현대카드 1234 승인 → subCard 없음 · 카드번호 매칭', {
+  members: ['이은호', '이소이'], text: '이은호 님, 현대카드 1234 승인 \n15,000원 일시불, 1/1 14:32 \n스타벅스', receivedAt: RECV_V30,
+  cards: [{ name: '은호현대', issuer: '현대', last4: '1234', active: true }],
+}, { status: 'ok', issuer: '현대', subCard: null, cardLast4: '1234', amount: 15000, owner: '이은호', card: '은호현대', confidence: 'high' });
 
 // ===========================================================================
 // F. 구조 검사 — 두 구현 블록 동일성 · 구현 간 결과 패리티

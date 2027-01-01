@@ -15,7 +15,7 @@
 'use strict';
 
 var APP_URL = 'https://dmsgh5634-cell.github.io/jeong-ledger/';
-var DEFAULT_ICON = 'icons/icon-192.png?v=29';
+var DEFAULT_ICON = 'icons/icon-192.png?v=30';
 
 self.addEventListener('install', function () {
   self.skipWaiting();
